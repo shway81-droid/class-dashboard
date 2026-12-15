@@ -1,0 +1,41 @@
+/* 위젯 목록: 위젯 파일이 스스로 CDB.registerWidget(...)으로 등록합니다.
+   위젯을 더할 때 틀(core/)은 고치지 않습니다.
+
+   등록 약속
+     id, name   위젯 식별자와 화면에 보이는 이름
+     number     조사 문서의 위젯 번호
+     bundle     속한 꾸러미 (아침, 알림, 운영)
+     size       기본 크기 'S'(작게 1칸), 'M'(보통 2칸), 'L'(크게 4칸)
+     needs      필요한 것 ['학교', '위치', '명단', '시간표']
+     privacy    '없음' 또는 '이름'. '이름'이면 번호 표시 선택지를 반드시 제공
+     render     function (칸, ctx) 위젯 칸에 내용을 그립니다. ctx = { size, item, store }
+     edit       function (칸, ctx) 편집 화면을 그립니다 (입력 위젯만)
+     refresh    새로 고치는 주기(초). 없으면 한 번만 그립니다 */
+(function () {
+  'use strict';
+  var CDB = window.CDB = window.CDB || {};
+
+  /* 격자는 가로 4칸, 세로 2칸입니다 */
+  CDB.SIZES = {
+    S: { w: 1, h: 1, name: '작게' },
+    M: { w: 2, h: 1, name: '보통' },
+    L: { w: 2, h: 2, name: '크게' }
+  };
+  CDB.SIZE_ORDER = ['S', 'M', 'L'];
+
+  CDB.widgets = {};      /* id → 위젯 정의 */
+  CDB.widgetOrder = [];  /* 등록된 순서 */
+
+  CDB.registerWidget = function (def) {
+    if (!def || !def.id || !def.name || typeof def.render !== 'function') {
+      throw new Error('위젯 등록에는 id, name, render가 필요합니다');
+    }
+    if (CDB.widgets[def.id]) { throw new Error('이미 등록된 위젯입니다: ' + def.id); }
+    if (!CDB.SIZES[def.size]) { def.size = 'S'; }
+    if (!def.needs) { def.needs = []; }
+    if (!def.privacy) { def.privacy = '없음'; }
+    CDB.widgets[def.id] = def;
+    CDB.widgetOrder.push(def.id);
+    return def;
+  };
+})();
