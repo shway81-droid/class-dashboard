@@ -84,7 +84,7 @@
   </div>
   <button id="btnGeo" class="sub" disabled>학교 주소로 위치 찾기</button>
   <button id="btnWeather">날씨와 미세먼지 받기</button>
-  <p class="small">기본값은 서울 시청입니다. 학교를 고른 뒤 '학교 주소로 위치 찾기'를 누르면 시·군 이름으로 위치를 찾아봅니다(부가 시험).</p>
+  <p class="small">기본값은 서울 시청입니다. 학교를 고른 뒤 '학교 주소로 위치 찾기'를 누르면 학교가 있는 시·군·구의 위치로 바꿔 다시 받습니다.</p>
   <div class="out" id="oGeo"></div>
   <div class="out" id="o3"></div>
   <div class="out" id="o4"></div>
@@ -333,48 +333,85 @@
   }
 
   /* ---------- 부가: 학교 주소로 위치 찾기 ---------- */
+  /* Open-Meteo 위치 찾기는 한글 시·군 이름을 거의 몰라서(무안군, 순천시 결과 없음)
+     오픈스트리트맵(Nominatim)에서 시·군·구 경계를 찾습니다. 날씨는 수 km 격자라 시·군·구 중심이면 충분합니다 */
+  function regionOf(address) {
+    /* "전라남도 무안군 ○○로 12" → { sido: "전라남도", sigungu: "무안군" }
+       "경기도 수원시 영통구 ○○로" → sigungu: "수원시 영통구", 세종은 시도만 */
+    var parts = String(address || '').replace(/^\s+|\s+$/g, '').split(/\s+/);
+    var sido = parts[0] || '';
+    var sigungu = '';
+    if (parts.length > 1 && /(시|군|구)$/.test(parts[1])) {
+      sigungu = parts[1];
+      if (/시$/.test(parts[1]) && parts.length > 2 && /구$/.test(parts[2])) { sigungu += ' ' + parts[2]; }
+    }
+    return { sido: sido, sigungu: sigungu };
+  }
+
+  function osmSearch(query, cb) {
+    getJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=kr&accept-language=ko&q=' + encodeURIComponent(query), function (err, data, ms) {
+      var list = [];
+      var i;
+      if (err) { return cb(err, [], ms); }
+      /* 건물이나 가게가 아니라 행정구역 경계만 고릅니다 */
+      for (i = 0; data && i < data.length; i++) {
+        if (data[i].category === 'boundary') { list.push(data[i]); }
+      }
+      cb(null, list, ms);
+    });
+  }
+
   function findLocation() {
     var s = state.school;
-    var parts, city;
+    var r, queries, tried;
     if (!s) { return; }
-    /* "전라남도 순천시 ○○로 12" → 시·군 이름만 씁니다 */
-    parts = String(s.ORG_RDNMA || '').split(/\s+/);
-    city = parts.length > 1 ? parts[1] : parts[0];
-    if (/^(서울|부산|대구|인천|광주|대전|울산|세종)/.test(parts[0])) { city = parts[0].replace(/(특별시|광역시|특별자치시)$/, ''); }
-    $('oGeo').innerHTML = '';
-    getJSON('https://geocoding-api.open-meteo.com/v1/search?count=5&language=ko&countryCode=KR&name=' + encodeURIComponent(city), function (err, data, ms) {
-      var list, html, i, g;
-      if (err) {
-        state.results.geo = '실패: ' + err;
-        $('oGeo').innerHTML = '위치 찾기 실패: ' + esc(err) + '<br>위도와 경도를 직접 넣어 주세요.';
-        return updateReport();
-      }
-      list = (data && data.results) || [];
-      state.geo = list;
-      if (!list.length) {
-        state.results.geo = "'" + city + "' 결과 없음";
-        $('oGeo').innerHTML = "'" + esc(city) + "'(으)로 찾은 위치가 없습니다. 위도와 경도를 직접 넣어 주세요.";
-        return updateReport();
-      }
-      html = "<p>'" + esc(city) + "'(으)로 찾은 곳입니다. 맞는 곳을 누르면 위도·경도가 채워집니다. (" + ms + 'ms)</p>';
-      for (i = 0; i < list.length; i++) {
-        g = list[i];
-        html += '<button class="pick" data-g="' + i + '"><b>' + esc(g.name) + '</b> <span class="small">' +
-          esc([g.admin1, g.admin2, g.admin3].join(' ')) + ' · ' + esc(g.latitude) + ', ' + esc(g.longitude) + '</span></button>';
-      }
-      $('oGeo').innerHTML = html;
-      state.results.geo = "'" + city + "' " + list.length + '건, 첫 결과: ' + [list[0].admin1, list[0].admin2, list[0].name].join(' ');
-      updateReport();
-    });
+    r = regionOf(s.ORG_RDNMA);
+    /* 시도 이름이 바뀐 지역이 있어, 시도를 붙여 찾고 없으면 시·군·구 이름만으로 다시 찾습니다 */
+    queries = r.sigungu ? [r.sido + ' ' + r.sigungu, r.sigungu] : [r.sido];
+    tried = [];
+    $('oGeo').innerHTML = '위치를 찾는 중입니다…';
+
+    function next() {
+      var q = queries.shift();
+      tried.push(q);
+      osmSearch(q, function (err, list, ms) {
+        var html, i, g;
+        if (err) {
+          state.results.geo = '실패: ' + err;
+          $('oGeo').innerHTML = '위치 찾기 실패: ' + esc(err) + '<br>위도와 경도를 직접 넣어 주세요.';
+          return updateReport();
+        }
+        if (!list.length && queries.length) { return next(); }
+        if (!list.length) {
+          state.results.geo = "'" + tried.join("', '") + "' 결과 없음";
+          $('oGeo').innerHTML = "'" + esc(tried.join("', '")) + "'(으)로 찾은 위치가 없습니다. 위도와 경도를 직접 넣어 주세요.";
+          return updateReport();
+        }
+        state.geo = list;
+        state.results.geo = "'" + q + "' " + list.length + '건 (' + ms + 'ms), 첫 결과: ' + list[0].display_name;
+        if (list.length === 1) { return pickGeo(0); }
+        html = "<p>'" + esc(q) + "'(으)로 찾은 곳이 여럿입니다. 맞는 곳을 눌러 주세요.</p>";
+        for (i = 0; i < list.length; i++) {
+          g = list[i];
+          html += '<button class="pick" data-g="' + i + '"><b>' + esc(g.display_name) + '</b> <span class="small">' +
+            esc(Number(g.lat).toFixed(4)) + ', ' + esc(Number(g.lon).toFixed(4)) + '</span></button>';
+        }
+        $('oGeo').innerHTML = html;
+        updateReport();
+      });
+    }
+    next();
   }
 
   function pickGeo(i) {
     var g = state.geo[i];
-    $('lat').value = g.latitude;
-    $('lon').value = g.longitude;
-    $('oGeo').innerHTML = '위치: <b>' + esc(g.name) + '</b> <span class="small">' + esc([g.admin1, g.admin2].join(' ')) + '</span>';
-    state.results.geo += ' → 고른 곳: ' + [g.admin1, g.admin2, g.name].join(' ');
+    $('lat').value = Number(g.lat).toFixed(4);
+    $('lon').value = Number(g.lon).toFixed(4);
+    $('oGeo').innerHTML = '위치: <b>' + esc(g.display_name) + '</b> <span class="small">' + esc($('lat').value) + ', ' + esc($('lon').value) +
+      ' · 위치 데이터 © OpenStreetMap</span><br><span class="small">위도·경도를 채웠습니다. 날씨와 미세먼지를 다시 받습니다.</span>';
+    state.results.geo += ' → 고른 곳: ' + g.display_name + ' (' + $('lat').value + ', ' + $('lon').value + ')';
     updateReport();
+    loadWeather();
   }
 
   /* ---------- 3·4. 날씨와 미세먼지 ---------- */
