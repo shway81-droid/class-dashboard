@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학급 대시보드 연기 시험</title>
+<style>
+  /* 낡은 태블릿을 고려해 격자(grid)나 변수 없이 단순한 CSS만 씁니다 */
+  * { -webkit-box-sizing: border-box; box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 18px; line-height: 1.5; color: #1c2430; background: #f3f5f8; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 0 0 10px; }
+  p { margin: 0 0 10px; }
+  .lead { color: #55606e; margin-bottom: 16px; }
+  .card { background: #fff; border: 1px solid #d9dee5; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .row { margin-bottom: 10px; }
+  label { display: block; font-size: 15px; color: #55606e; margin-bottom: 4px; }
+  input { font-size: 18px; padding: 10px 12px; border: 1px solid #aab3bf; border-radius: 8px; width: 100%; max-width: 420px; background: #fff; color: #1c2430; }
+  input.short { max-width: 160px; }
+  button { font-size: 18px; padding: 10px 18px; border: 0; border-radius: 8px; background: #1f5fbf; color: #fff; margin: 4px 6px 4px 0; cursor: pointer; }
+  button.sub { background: #e4e9f0; color: #1c2430; }
+  button:disabled { background: #b9c1cc; color: #fff; }
+  .badge { display: inline-block; font-size: 14px; font-weight: bold; padding: 2px 10px; border-radius: 12px; margin-left: 8px; vertical-align: middle; background: #e4e9f0; color: #55606e; }
+  .badge.ok { background: #d8f0dd; color: #17642a; }
+  .badge.fail { background: #fbdcdc; color: #9b1c1c; }
+  .badge.run { background: #fdeebf; color: #7a5200; }
+  .out { margin-top: 10px; padding: 12px; background: #f3f5f8; border-radius: 8px; word-break: break-all; }
+  .out:empty { display: none; }
+  .small { font-size: 15px; color: #55606e; }
+  .pick { display: block; width: 100%; text-align: left; background: #fff; color: #1c2430; border: 1px solid #aab3bf; margin: 6px 0; }
+  .big { font-size: 28px; font-weight: bold; }
+  ul { margin: 0; padding-left: 22px; }
+  textarea { width: 100%; height: 220px; font-size: 14px; font-family: Menlo, Consolas, monospace; padding: 10px; border: 1px solid #aab3bf; border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 4px 8px 4px 0; vertical-align: top; }
+  td.k { color: #55606e; white-space: nowrap; width: 1%; }
+</style>
+</head>
+<body>
+
+<h1>학급 대시보드 연기 시험</h1>
+<p class="lead">이 태블릿의 브라우저에서 급식·날씨·미세먼지를 바로 받아 올 수 있는지 확인합니다. 위에서부터 차례로 눌러 주세요. 입력한 내용은 저장하지 않습니다.</p>
+
+<div class="card">
+  <h2>0. 이 기기 <span class="badge ok">자동</span></h2>
+  <div id="deviceOut"></div>
+</div>
+
+<div class="card">
+  <h2>1. 나이스 학교 찾기 <span class="badge" id="b1">대기</span></h2>
+  <div class="row">
+    <label for="schoolName">학교 이름 (일부만 넣어도 됩니다)</label>
+    <input id="schoolName" type="text" placeholder="예: 중앙초등학교" autocomplete="off">
+  </div>
+  <div class="row">
+    <label for="neisKey">나이스 인증키 (없으면 비워 두세요. 이 화면에서만 쓰고 저장하지 않습니다)</label>
+    <input id="neisKey" type="password" autocomplete="off">
+  </div>
+  <button id="btnSchool">학교 찾기</button>
+  <p class="small">인증키 없이는 한 번에 5건까지만 나옵니다. 우리 학교가 안 보이면 이름을 더 자세히 넣어 주세요.</p>
+  <div class="out" id="o1"></div>
+</div>
+
+<div class="card">
+  <h2>2. 나이스 급식 <span class="badge" id="b2">대기</span></h2>
+  <div class="row">
+    <label for="mealDate">날짜 (8자리)</label>
+    <input id="mealDate" class="short" type="text" inputmode="numeric" maxlength="8">
+  </div>
+  <button id="btnMeal" disabled>급식 받기</button>
+  <p class="small" id="mealHint">먼저 1번에서 학교를 골라 주세요.</p>
+  <div class="out" id="o2"></div>
+</div>
+
+<div class="card">
+  <h2>3·4. 날씨와 미세먼지 (Open-Meteo) <span class="badge" id="b3">날씨 대기</span><span class="badge" id="b4">미세먼지 대기</span></h2>
+  <div class="row">
+    <label for="lat">위도</label>
+    <input id="lat" class="short" type="text" inputmode="decimal" value="37.5665">
+  </div>
+  <div class="row">
+    <label for="lon">경도</label>
+    <input id="lon" class="short" type="text" inputmode="decimal" value="126.9780">
+  </div>
+  <button id="btnGeo" class="sub" disabled>학교 주소로 위치 찾기</button>
+  <button id="btnWeather">날씨와 미세먼지 받기</button>
+  <p class="small">기본값은 서울 시청입니다. 학교를 고른 뒤 '학교 주소로 위치 찾기'를 누르면 시·군 이름으로 위치를 찾아봅니다(부가 시험).</p>
+  <div class="out" id="oGeo"></div>
+  <div class="out" id="o3"></div>
+  <div class="out" id="o4"></div>
+</div>
+
+<div class="card">
+  <h2>결과 기록</h2>
+  <p class="small">네 가지를 모두 눌러 본 뒤, 아래 글을 복사하거나 화면을 사진으로 찍어 전해 주세요. 인증키와 학교 이름 외의 개인정보는 들어 있지 않습니다.</p>
+  <textarea id="report" readonly></textarea>
+  <button id="btnCopy" class="sub">기록 복사</button>
+  <span class="small" id="copyMsg"></span>
+</div>
+
+<script>
+/* 낡은 브라우저에서도 돌도록 ES5 문법과 XMLHttpRequest만 씁니다 */
+(function () {
+  'use strict';
+
+  var state = { school: null, results: { school: '안 해 봄', meal: '안 해 봄', weather: '안 해 봄', air: '안 해 봄', geo: '안 해 봄' } };
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function setBadge(id, kind, text) {
+    var el = $(id);
+    el.className = 'badge' + (kind ? ' ' + kind : '');
+    el.innerHTML = esc(text);
+  }
+
+  /* 주소를 받아 JSON으로 돌려줍니다. 걸린 시간(ms)도 함께 줍니다 */
+  function getJSON(url, cb) {
+    var started = new Date().getTime();
+    var done = false;
+    var xhr;
+    function finish(err, data) {
+      if (done) { return; }
+      done = true;
+      cb(err, data, new Date().getTime() - started);
+    }
+    try {
+      xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.timeout = 15000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) { return; }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try { finish(null, JSON.parse(xhr.responseText)); }
+          catch (e) { finish('응답을 읽지 못했습니다 (JSON 아님)'); }
+        } else if (xhr.status === 0) {
+          finish('요청이 막혔습니다 (인터넷 끊김, 또는 브라우저가 다른 사이트 호출을 막음)');
+        } else {
+          finish('서버 응답 ' + xhr.status);
+        }
+      };
+      xhr.ontimeout = function () { finish('15초 안에 응답이 없습니다'); };
+      xhr.onerror = function () { finish('요청이 막혔습니다 (인터넷 끊김, 또는 브라우저가 다른 사이트 호출을 막음)'); };
+      xhr.send();
+    } catch (e2) {
+      finish('요청을 보내지 못했습니다: ' + e2.message);
+    }
+  }
+
+  function neisUrl(service, params) {
+    var url = 'https://open.neis.go.kr/hub/' + service + '?Type=json&pIndex=1&pSize=5';
+    var key = $('neisKey').value.replace(/\s/g, '');
+    var name;
+    if (key) { url += '&KEY=' + encodeURIComponent(key); }
+    for (name in params) {
+      if (params.hasOwnProperty(name)) { url += '&' + name + '=' + encodeURIComponent(params[name]); }
+    }
+    return url;
+  }
+
+  /* 나이스 응답에서 행 목록을 꺼냅니다. 데이터 없음(INFO-200)은 빈 목록, 그 밖의 오류는 메시지로 돌려줍니다 */
+  function neisRows(data, service) {
+    var body = data && data[service];
+    var code, msg;
+    if (body && body.length > 1 && body[1].row) { return { rows: body[1].row }; }
+    code = data && data.RESULT && data.RESULT.CODE;
+    msg = data && data.RESULT && data.RESULT.MESSAGE;
+    if (code === 'INFO-200') { return { rows: [] }; }
+    return { error: (code || '알 수 없는 응답') + (msg ? ' ' + msg : '') };
+  }
+
+  /* ---------- 0. 기기 정보 ---------- */
+  function supports(prop, value) {
+    try { return !!(window.CSS && CSS.supports && CSS.supports(prop, value)); }
+    catch (e) { return false; }
+  }
+
+  function syntaxOk(code) {
+    try { new Function(code); return true; } catch (e) { return false; }
+  }
+
+  function storageOk() {
+    try {
+      localStorage.setItem('cdb.smoke', '1');
+      localStorage.removeItem('cdb.smoke');
+      return true;
+    } catch (e) { return false; }
+  }
+
+  var device = {
+    ua: navigator.userAgent,
+    screen: screen.width + ' x ' + screen.height,
+    view: (window.innerWidth || 0) + ' x ' + (window.innerHeight || 0),
+    ratio: window.devicePixelRatio || 1,
+    features: [
+      ['기기 저장(localStorage)', storageOk()],
+      ['fetch', typeof window.fetch === 'function'],
+      ['Promise', typeof window.Promise === 'function'],
+      ['최신 문법(화살표 함수, let)', syntaxOk('let a = () => 1;')],
+      ['async/await', syntaxOk('async function f(){ await 1; }')],
+      ['CSS 격자(grid)', supports('display', 'grid')],
+      ['CSS 변수', supports('color', 'var(--a)')],
+      ['flex 간격(gap)', supports('gap', '1px') && supports('display', 'flex')],
+      ['화면 켜 두기(Wake Lock)', 'wakeLock' in navigator]
+    ]
+  };
+
+  function showDevice() {
+    var html = '<table>';
+    var i, f;
+    html += '<tr><td class="k">브라우저</td><td>' + esc(device.ua) + '</td></tr>';
+    html += '<tr><td class="k">화면 크기</td><td>' + esc(device.screen) + ' (보이는 영역 ' + esc(device.view) + ', 배율 ' + esc(device.ratio) + ')</td></tr>';
+    html += '<tr><td class="k">연 주소</td><td>' + esc(location.protocol + '//' + location.host) + '</td></tr>';
+    for (i = 0; i < device.features.length; i++) {
+      f = device.features[i];
+      html += '<tr><td class="k">' + esc(f[0]) + '</td><td>' + (f[1] ? '됨' : '<b>안 됨</b>') + '</td></tr>';
+    }
+    html += '</table>';
+    $('deviceOut').innerHTML = html;
+  }
+
+  /* ---------- 1. 학교 찾기 ---------- */
+  function searchSchool() {
+    var name = $('schoolName').value.replace(/^\s+|\s+$/g, '');
+    if (!name) { $('o1').innerHTML = '학교 이름을 넣어 주세요.'; return; }
+    setBadge('b1', 'run', '받는 중');
+    $('o1').innerHTML = '';
+    getJSON(neisUrl('schoolInfo', { SCHUL_NM: name }), function (err, data, ms) {
+      var r, html, i, s;
+      if (err) {
+        setBadge('b1', 'fail', '실패');
+        state.results.school = '실패: ' + err;
+        $('o1').innerHTML = esc(err);
+        return updateReport();
+      }
+      r = neisRows(data, 'schoolInfo');
+      if (r.error) {
+        setBadge('b1', 'fail', '실패');
+        state.results.school = '실패: ' + r.error;
+        $('o1').innerHTML = esc(r.error);
+        return updateReport();
+      }
+      setBadge('b1', 'ok', '성공');
+      state.results.school = '성공 (' + ms + 'ms, ' + r.rows.length + '건' + ($('neisKey').value ? ', 인증키 사용' : ', 인증키 없음') + ')';
+      if (!r.rows.length) {
+        $('o1').innerHTML = '응답은 정상인데 그 이름의 학교가 없습니다. 이름을 바꿔 다시 찾아 주세요.';
+        return updateReport();
+      }
+      state.schools = r.rows;
+      html = '<p>학교를 골라 주세요. (' + ms + 'ms)</p>';
+      for (i = 0; i < r.rows.length; i++) {
+        s = r.rows[i];
+        html += '<button class="pick" data-i="' + i + '"><b>' + esc(s.SCHUL_NM) + '</b> <span class="small">' + esc(s.SCHUL_KND_SC_NM) + ' · ' + esc(s.ORG_RDNMA) + '</span></button>';
+      }
+      $('o1').innerHTML = html;
+      updateReport();
+    });
+  }
+
+  function pickSchool(i) {
+    var s = state.schools[i];
+    state.school = s;
+    $('o1').innerHTML = '고른 학교: <b>' + esc(s.SCHUL_NM) + '</b><br><span class="small">' + esc(s.ORG_RDNMA) + '</span>';
+    $('btnMeal').disabled = false;
+    $('btnGeo').disabled = false;
+    $('mealHint').innerHTML = esc(s.SCHUL_NM) + '의 점심 급식을 받습니다.';
+    updateReport();
+  }
+
+  /* ---------- 2. 급식 ---------- */
+  function cleanDish(text) {
+    /* "카레라이스 (1.2.5)" → 이름과 알레르기 번호로 나눕니다 */
+    var m = /^(.*?)\s*\(([\d.\s]+)\)\s*$/.exec(text);
+    if (m) { return { name: m[1], allergy: m[2].replace(/\s/g, '') }; }
+    return { name: text.replace(/^\s+|\s+$/g, ''), allergy: '' };
+  }
+
+  function loadMeal() {
+    var s = state.school;
+    var ymd = $('mealDate').value.replace(/\D/g, '');
+    if (!s) { return; }
+    if (ymd.length !== 8) { $('o2').innerHTML = '날짜를 8자리로 넣어 주세요. 예: 20261215'; return; }
+    setBadge('b2', 'run', '받는 중');
+    $('o2').innerHTML = '';
+    getJSON(neisUrl('mealServiceDietInfo', {
+      ATPT_OFCDC_SC_CODE: s.ATPT_OFCDC_SC_CODE,
+      SD_SCHUL_CODE: s.SD_SCHUL_CODE,
+      MLSV_YMD: ymd
+    }), function (err, data, ms) {
+      var r, lunch, i, dishes, d, html;
+      if (err) {
+        setBadge('b2', 'fail', '실패');
+        state.results.meal = '실패: ' + err;
+        $('o2').innerHTML = esc(err);
+        return updateReport();
+      }
+      r = neisRows(data, 'mealServiceDietInfo');
+      if (r.error) {
+        setBadge('b2', 'fail', '실패');
+        state.results.meal = '실패: ' + r.error;
+        $('o2').innerHTML = esc(r.error);
+        return updateReport();
+      }
+      setBadge('b2', 'ok', '성공');
+      if (!r.rows.length) {
+        state.results.meal = '성공 (' + ms + 'ms, 그날 급식 없음)';
+        $('o2').innerHTML = '응답은 정상입니다. ' + esc(ymd) + '에는 급식이 없어요. 급식이 있는 날짜로 한 번 더 해 보세요.';
+        return updateReport();
+      }
+      /* 중식(코드 2)을 먼저 찾고, 없으면 첫 번째 것을 씁니다 */
+      lunch = r.rows[0];
+      for (i = 0; i < r.rows.length; i++) {
+        if (r.rows[i].MMEAL_SC_CODE === '2') { lunch = r.rows[i]; }
+      }
+      dishes = String(lunch.DDISH_NM || '').split(/<br\s*\/?>/i);
+      html = '<p><b>' + esc(lunch.MMEAL_SC_NM) + '</b> · ' + esc(lunch.CAL_INFO) + ' <span class="small">(' + ms + 'ms)</span></p><ul>';
+      for (i = 0; i < dishes.length; i++) {
+        d = cleanDish(dishes[i]);
+        if (!d.name) { continue; }
+        html += '<li>' + esc(d.name) + (d.allergy ? ' <span class="small">알레르기 ' + esc(d.allergy) + '</span>' : '') + '</li>';
+      }
+      html += '</ul>';
+      $('o2').innerHTML = html;
+      state.results.meal = '성공 (' + ms + 'ms, 메뉴 ' + dishes.length + '가지' + ($('neisKey').value ? ', 인증키 사용' : ', 인증키 없음') + ')';
+      updateReport();
+    });
+  }
+
+  /* ---------- 부가: 학교 주소로 위치 찾기 ---------- */
+  function findLocation() {
+    var s = state.school;
+    var parts, city;
+    if (!s) { return; }
+    /* "전라남도 순천시 ○○로 12" → 시·군 이름만 씁니다 */
+    parts = String(s.ORG_RDNMA || '').split(/\s+/);
+    city = parts.length > 1 ? parts[1] : parts[0];
+    if (/^(서울|부산|대구|인천|광주|대전|울산|세종)/.test(parts[0])) { city = parts[0].replace(/(특별시|광역시|특별자치시)$/, ''); }
+    $('oGeo').innerHTML = '';
+    getJSON('https://geocoding-api.open-meteo.com/v1/search?count=5&language=ko&countryCode=KR&name=' + encodeURIComponent(city), function (err, data, ms) {
+      var list, html, i, g;
+      if (err) {
+        state.results.geo = '실패: ' + err;
+        $('oGeo').innerHTML = '위치 찾기 실패: ' + esc(err) + '<br>위도와 경도를 직접 넣어 주세요.';
+        return updateReport();
+      }
+      list = (data && data.results) || [];
+      state.geo = list;
+      if (!list.length) {
+        state.results.geo = "'" + city + "' 결과 없음";
+        $('oGeo').innerHTML = "'" + esc(city) + "'(으)로 찾은 위치가 없습니다. 위도와 경도를 직접 넣어 주세요.";
+        return updateReport();
+      }
+      html = "<p>'" + esc(city) + "'(으)로 찾은 곳입니다. 맞는 곳을 누르면 위도·경도가 채워집니다. (" + ms + 'ms)</p>';
+      for (i = 0; i < list.length; i++) {
+        g = list[i];
+        html += '<button class="pick" data-g="' + i + '"><b>' + esc(g.name) + '</b> <span class="small">' +
+          esc([g.admin1, g.admin2, g.admin3].join(' ')) + ' · ' + esc(g.latitude) + ', ' + esc(g.longitude) + '</span></button>';
+      }
+      $('oGeo').innerHTML = html;
+      state.results.geo = "'" + city + "' " + list.length + '건, 첫 결과: ' + [list[0].admin1, list[0].admin2, list[0].name].join(' ');
+      updateReport();
+    });
+  }
+
+  function pickGeo(i) {
+    var g = state.geo[i];
+    $('lat').value = g.latitude;
+    $('lon').value = g.longitude;
+    $('oGeo').innerHTML = '위치: <b>' + esc(g.name) + '</b> <span class="small">' + esc([g.admin1, g.admin2].join(' ')) + '</span>';
+    state.results.geo += ' → 고른 곳: ' + [g.admin1, g.admin2, g.name].join(' ');
+    updateReport();
+  }
+
+  /* ---------- 3·4. 날씨와 미세먼지 ---------- */
+  var WEATHER = { 0: '맑음', 1: '대체로 맑음', 2: '구름 조금', 3: '흐림', 45: '안개', 48: '안개', 51: '이슬비', 53: '이슬비', 55: '이슬비',
+    56: '어는 이슬비', 57: '어는 이슬비', 61: '약한 비', 63: '비', 65: '강한 비', 66: '어는 비', 67: '어는 비',
+    71: '약한 눈', 73: '눈', 75: '강한 눈', 77: '싸락눈', 80: '소나기', 81: '소나기', 82: '강한 소나기',
+    85: '눈 소나기', 86: '눈 소나기', 95: '뇌우', 96: '뇌우와 우박', 99: '뇌우와 우박' };
+
+  /* 환경부 구간 (PRD의 기준) */
+  function gradePm10(v) { return v <= 30 ? '좋음' : v <= 80 ? '보통' : v <= 150 ? '나쁨' : '매우 나쁨'; }
+  function gradePm25(v) { return v <= 15 ? '좋음' : v <= 35 ? '보통' : v <= 75 ? '나쁨' : '매우 나쁨'; }
+
+  function loadWeather() {
+    var lat = parseFloat($('lat').value);
+    var lon = parseFloat($('lon').value);
+    var q;
+    if (isNaN(lat) || isNaN(lon)) { $('o3').innerHTML = '위도와 경도를 숫자로 넣어 주세요.'; return; }
+    q = 'latitude=' + lat + '&longitude=' + lon + '&timezone=Asia%2FSeoul';
+
+    setBadge('b3', 'run', '날씨 받는 중');
+    setBadge('b4', 'run', '미세먼지 받는 중');
+    $('o3').innerHTML = '';
+    $('o4').innerHTML = '';
+
+    getJSON('https://api.open-meteo.com/v1/forecast?' + q +
+      '&current=temperature_2m,precipitation,weather_code&hourly=temperature_2m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min&forecast_days=1',
+      function (err, data, ms) {
+        var c, d, h, i, nowHour, html;
+        if (err || !data || !data.current) {
+          setBadge('b3', 'fail', '날씨 실패');
+          state.results.weather = '실패: ' + (err || (data && data.reason) || '응답에 현재 날씨가 없음');
+          $('o3').innerHTML = '날씨: ' + esc(err || (data && data.reason) || '응답에 현재 날씨가 없습니다');
+          return updateReport();
+        }
+        c = data.current; d = data.daily; h = data.hourly;
+        setBadge('b3', 'ok', '날씨 성공');
+        html = '<p><span class="big">' + esc(c.temperature_2m) + '°C</span> ' + esc(WEATHER[c.weather_code] || ('날씨 코드 ' + c.weather_code)) +
+          ' <span class="small">최고 ' + esc(d.temperature_2m_max[0]) + '° / 최저 ' + esc(d.temperature_2m_min[0]) + '° · 지금 강수 ' + esc(c.precipitation) + 'mm (' + ms + 'ms)</span></p>';
+        /* 지금부터 4시간 예보 */
+        nowHour = String(c.time).substring(0, 13);
+        html += '<p class="small">';
+        for (i = 0; i < h.time.length; i++) {
+          if (String(h.time[i]).substring(0, 13) >= nowHour && i < h.time.length) {
+            html += esc(String(h.time[i]).substring(11, 13)) + '시 ' + esc(h.temperature_2m[i]) + '° (비 ' + esc(h.precipitation_probability[i]) + '%) &nbsp; ';
+            if (String(h.time[i]).substring(11, 13) >= pad(Math.min(23, parseInt(nowHour.substring(11, 13), 10) + 3))) { break; }
+          }
+        }
+        html += '</p><p class="small">날씨 데이터: Open-Meteo.com</p>';
+        $('o3').innerHTML = html;
+        state.results.weather = '성공 (' + ms + 'ms, ' + c.temperature_2m + '°C)';
+        updateReport();
+      });
+
+    getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?' + q + '&current=pm10,pm2_5',
+      function (err, data, ms) {
+        var c;
+        if (err || !data || !data.current) {
+          setBadge('b4', 'fail', '미세먼지 실패');
+          state.results.air = '실패: ' + (err || (data && data.reason) || '응답에 현재 값이 없음');
+          $('o4').innerHTML = '미세먼지: ' + esc(err || (data && data.reason) || '응답에 현재 값이 없습니다');
+          return updateReport();
+        }
+        c = data.current;
+        setBadge('b4', 'ok', '미세먼지 성공');
+        $('o4').innerHTML = '<p>미세먼지 <b>' + esc(gradePm10(c.pm10)) + '</b> ' + esc(c.pm10) + ' · 초미세먼지 <b>' + esc(gradePm25(c.pm2_5)) + '</b> ' + esc(c.pm2_5) +
+          ' <span class="small">㎍/㎥ · 예보값 · ' + esc(String(c.time).replace('T', ' ')) + ' 기준 (' + ms + 'ms)</span></p>';
+        state.results.air = '성공 (' + ms + 'ms, PM10 ' + c.pm10 + ', PM2.5 ' + c.pm2_5 + ')';
+        updateReport();
+      });
+  }
+
+  /* ---------- 결과 기록 ---------- */
+  function updateReport() {
+    var now = new Date();
+    var lines = [];
+    var i, f;
+    lines.push('학급 대시보드 연기 시험 기록');
+    lines.push('시각: ' + now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()));
+    lines.push('연 주소: ' + location.protocol + '//' + location.host);
+    lines.push('');
+    lines.push('[응답]');
+    lines.push('1 학교 찾기: ' + state.results.school);
+    lines.push('2 급식: ' + state.results.meal);
+    lines.push('3 날씨: ' + state.results.weather);
+    lines.push('4 미세먼지: ' + state.results.air);
+    lines.push('부가 위치 찾기: ' + state.results.geo);
+    lines.push('');
+    lines.push('[기기]');
+    lines.push('브라우저: ' + device.ua);
+    lines.push('화면: ' + device.screen + ' / 보이는 영역 ' + device.view + ' / 배율 ' + device.ratio);
+    for (i = 0; i < device.features.length; i++) {
+      f = device.features[i];
+      lines.push(f[0] + ': ' + (f[1] ? '됨' : '안 됨'));
+    }
+    $('report').value = lines.join('\n');
+  }
+
+  function copyReport() {
+    var ta = $('report');
+    var ok = false;
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, ta.value.length); } catch (e) { /* 지원하지 않는 기기는 넘어갑니다 */ }
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    $('copyMsg').innerHTML = ok ? '복사했습니다.' : '자동 복사가 안 됩니다. 글을 길게 눌러 복사해 주세요.';
+  }
+
+  /* ---------- 시작 ---------- */
+  var today = new Date();
+  $('mealDate').value = '' + today.getFullYear() + pad(today.getMonth() + 1) + pad(today.getDate());
+
+  $('btnSchool').onclick = searchSchool;
+  $('schoolName').onkeydown = function (e) { if ((e || window.event).keyCode === 13) { searchSchool(); } };
+  $('btnMeal').onclick = loadMeal;
+  $('btnGeo').onclick = findLocation;
+  $('btnWeather').onclick = loadWeather;
+  $('btnCopy').onclick = copyReport;
+
+  /* 목록에서 고르기 (버튼 안의 글자를 눌러도 되도록 위로 올라가며 찾습니다) */
+  function delegate(boxId, attr, fn) {
+    $(boxId).onclick = function (e) {
+      var t = (e || window.event).target;
+      while (t && t !== this) {
+        if (t.getAttribute && t.getAttribute(attr) !== null) { fn(parseInt(t.getAttribute(attr), 10)); return; }
+        t = t.parentNode;
+      }
+    };
+  }
+  delegate('o1', 'data-i', pickSchool);
+  delegate('oGeo', 'data-g', pickGeo);
+
+  showDevice();
+  updateReport();
+})();
+</script>
+</body>
+</html>
