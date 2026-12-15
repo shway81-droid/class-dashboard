@@ -39,7 +39,7 @@
   }
 
   /* 위젯 구성이 크게 바뀌면 숫자를 올립니다. 예전에 저장된 구성은 버리고 처음 구성으로 돌아갑니다 */
-  var LAYOUT_VERSION = 4;
+  var LAYOUT_VERSION = 5;
 
   function getLayout() {
     var saved;
@@ -133,6 +133,13 @@
 
     card.appendChild(el('div', 'w-title', item.title || def.name));
     card.appendChild(body);
+    /* 입력 위젯은 카드를 누르면 편집 잠금을 거쳐 입력 화면이 열립니다 */
+    if (def.edit) {
+      card.className += ' w-editable';
+      card.onclick = function () {
+        CDB.lock.ask(function () { def.edit({ item: item }); });
+      };
+    }
     cell.appendChild(card);
     keepFresh(body, def, item, item.size);
     return cell;

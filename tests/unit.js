@@ -12,6 +12,7 @@
     require('../core/registry.js');
     require('../core/layout.js');
     require('../core/rules.js');
+    require('../core/school-rules.js');
   }
 
   var CDB = root.CDB;
@@ -215,6 +216,129 @@
   test('나이스 급식 한 건을 메뉴 목록과 열량으로 바꾼다', function () {
     var meal = R.parseMeal({ DDISH_NM: '인도커리라이스 (1.2.5)<br/>깍두기 (9)<br/>바나나 <br/>', CAL_INFO: '842.9 Kcal' });
     same([meal.dishes.length, meal.dishes[1], meal.kcal], [3, { name: '깍두기', allergy: '9' }, '843 kcal']);
+  });
+
+  /* ---------- 등교일 ---------- */
+  var S = CDB.school;
+
+  test('등교일: 금요일 다음은 월요일, 쉬는 날은 건너뛴다', function () {
+    /* 2026-12-18은 금요일 */
+    same([S.weekday('20261218'), S.nextSchoolDay('20261218'), S.nextSchoolDay('20261218', ['20261221']), S.schoolDayOnOrAfter('20261219')],
+      [5, '20261221', '20261222', '20261221']);
+  });
+
+  /* ---------- 지금 교시 ---------- */
+  var P = S.DEFAULT_PERIODS;
+
+  test('지금 교시: 수업 중이면 그 교시, 쉬는 시간이면 다음 교시', function () {
+    same([S.currentPeriod(P, 6, 9 * 60), S.currentPeriod(P, 6, 9 * 60 + 39), S.currentPeriod(P, 6, 9 * 60 + 40), S.currentPeriod(P, 6, 12 * 60 + 30)],
+      [{ index: 0, state: 'now' }, { index: 0, state: 'now' }, { index: 1, state: 'next' }, { index: 4, state: 'next' }]);
+  });
+
+  test('지금 교시: 등교 전에는 1교시가 다음, 마지막 교시가 끝나면 끝', function () {
+    same([S.currentPeriod(P, 6, 8 * 60), S.currentPeriod(P, 6, 14 * 60 + 30), S.currentPeriod(P, 4, 12 * 60 + 10)],
+      [{ index: 0, state: 'next' }, { index: 6, state: 'done' }, { index: 4, state: 'done' }]);
+  });
+
+  test('지금 교시: 시각이 비어 있으면 강조하지 않는다', function () {
+    same(S.currentPeriod([{ start: '', end: '' }], 1, 600), { index: -1, state: 'none' });
+  });
+
+  test('시각 읽기: 9:05, 09:05, 0905는 같고, 25:00은 틀린 값', function () {
+    same([S.minutes('9:05'), S.minutes('09:05'), S.minutes('0905'), S.minutes('25:00'), S.minutes('아홉시'), S.clock(545)], [545, 545, 545, -1, -1, '09:05']);
+  });
+
+  /* ---------- 시간표 ---------- */
+  var TT = { days: { 2: ['국어', '수학', '', '체육', '', ''], 3: ['과학', '과학', '영어'] }, today: { date: '20261215', subjects: ['미술', '미술', '', ''] } };
+
+  test('시간표: 요일에 맞는 과목을 주고 끝의 빈 교시는 자른다', function () {
+    /* 2026-12-16은 수요일 */
+    same(S.subjectsFor(TT, '20261216'), { subjects: ['과학', '과학', '영어'], changed: false });
+  });
+
+  test("시간표: '오늘만 바꾸기'는 그날에만 쓰이고 다음 주 같은 요일에는 원래대로", function () {
+    same([S.subjectsFor(TT, '20261215'), S.subjectsFor(TT, '20261222')],
+      [{ subjects: ['미술', '미술'], changed: true }, { subjects: ['국어', '수학', '', '체육'], changed: false }]);
+  });
+
+  test('시간표: 주말과 넣지 않은 요일은 빈 목록', function () {
+    same([S.subjectsFor(TT, '20261219').subjects, S.subjectsFor(TT, '20261214').subjects, S.subjectsFor(null, '20261215').subjects], [[], [], []]);
+  });
+
+  /* ---------- 당번 순환 ---------- */
+  /* 2026-12-14는 월요일. 5명, 2명씩, 14일에 1번부터 */
+  var DUTY = { per: 2, cycle: 'day', anchor: '20261214', first: 1, skips: [] };
+
+  test('당번: 매일 두 명씩 차례로 돌고 끝에서 처음으로 이어진다', function () {
+    same([S.dutyFor(DUTY, 5, '20261214').numbers, S.dutyFor(DUTY, 5, '20261215').numbers, S.dutyFor(DUTY, 5, '20261216').numbers, S.dutyFor(DUTY, 5, '20261217').numbers],
+      [[1, 2], [3, 4], [5, 1], [2, 3]]);
+  });
+
+  test('당번: 주말에는 월요일 당번을 보여 주고, 주말은 차례에 넣지 않는다', function () {
+    var sat = S.dutyFor(DUTY, 5, '20261219');
+    same([S.dutyFor(DUTY, 5, '20261218').numbers, sat.numbers, sat.date, sat.isToday, S.dutyFor(DUTY, 5, '20261221').numbers],
+      [[4, 5], [1, 2], '20261221', false, [1, 2]]);
+  });
+
+  test('당번: 쉬는 날은 건너뛰어 그날 당번이 다음 등교일로 미뤄진다', function () {
+    var cfg = { per: 2, cycle: 'day', anchor: '20261214', first: 1, skips: ['20261215'] };
+    var off = S.dutyFor(cfg, 5, '20261215');
+    same([off.numbers, off.date, off.isToday, S.dutyFor(cfg, 5, '20261216').numbers, S.dutyFor(cfg, 5, '20261217').numbers],
+      [[3, 4], '20261216', false, [3, 4], [5, 1]]);
+  });
+
+  test('당번: 매주 바꾸면 한 주 내내 같고 다음 주 월요일에 바뀐다', function () {
+    var cfg = { per: 1, cycle: 'week', anchor: '20261216', first: 3, skips: [] };
+    same([S.dutyFor(cfg, 4, '20261214').numbers, S.dutyFor(cfg, 4, '20261218').numbers, S.dutyFor(cfg, 4, '20261221').numbers, S.dutyFor(cfg, 4, '20261228').numbers, S.dutyFor(cfg, 4, '20270104').numbers],
+      [[3], [3], [4], [1], [2]]);
+  });
+
+  test('당번: 인원이 없으면 빈 목록, 한 번에 뽑는 수가 인원보다 많으면 인원만큼', function () {
+    same([S.dutyFor(DUTY, 0, '20261214').numbers, S.dutyFor({ per: 6, anchor: '20261214', first: 1 }, 3, '20261214').numbers], [[], [1, 2, 3]]);
+  });
+
+  /* ---------- 날짜별 알림 ---------- */
+  var NOTES = { '20261214': { notice: '월요일 알림' }, '20261215': { notice: '화요일 알림' }, '20261120': { notice: '오래된 알림' } };
+
+  test('알림: 오늘 것이 있으면 오늘 것, 없으면 가장 최근 것', function () {
+    var tue = S.notesFor(NOTES, '20261215');
+    var wed = S.notesFor(NOTES, '20261216');
+    same([tue.date, tue.isToday, wed.date, wed.isToday, wed.entry.notice], ['20261215', true, '20261215', false, '화요일 알림']);
+  });
+
+  test('알림: 2주보다 오래된 것은 보여 주지 않고, 앞날의 것은 고르지 않는다', function () {
+    same([S.notesFor({ '20261120': {} }, '20261215'), S.notesFor(NOTES, '20261213'), S.notesFor(NOTES, '20261201').date, S.notesFor({}, '20261215')], [null, null, '20261120', null]);
+  });
+
+  test('알림: 준비물 제목이 보는 날에 맞게 바뀐다 (내일 → 오늘, 금요일에는 월요일)', function () {
+    same([S.suppliesLabel('20261215', '20261215'), S.suppliesLabel('20261215', '20261216'), S.suppliesLabel('20261218', '20261218'), S.suppliesLabel('20261218', '20261221'), S.suppliesLabel('20261215', '20261217')],
+      ['내일 준비물', '오늘 준비물', '월요일 준비물', '오늘 준비물', '준비물']);
+  });
+
+  test('알림: 오래된 날짜는 지우고, 여러 줄 글은 빈 줄을 뺀 목록으로', function () {
+    same([S.pruneNotes(NOTES, '20261215', 10), S.lines(' 가 \n\n나\r\n ')], [{ '20261214': { notice: '월요일 알림' }, '20261215': { notice: '화요일 알림' } }, ['가', '나']]);
+  });
+
+  /* ---------- D-day, 생일 ---------- */
+  test('D-day: 지난 날은 빼고 가까운 것부터, 당일은 D-DAY', function () {
+    var list = S.ddayList([{ name: '졸업', date: '2027-02-10' }, { name: '방학', date: '2026-12-31' }, { name: '지난 일', date: '2026-12-01' }, { name: '오늘', date: '20261215' }, { name: '', date: '2026-12-20' }], '20261215');
+    same([list.length, list[0].label, list[1].name, list[1].label, list[2].name], [3, 'D-DAY', '방학', 'D-16', '졸업']);
+  });
+
+  test('날짜 읽기: 2026-12-31, 2026.1.5, 20261231을 읽고 틀린 날짜는 빈 값', function () {
+    same([S.dateKey('2026-12-31'), S.dateKey('2026.1.5'), S.dateKey('20261231'), S.dateKey('2026-13-01'), S.dateKey('내일'), S.dateText('20261231', true)],
+      ['20261231', '20260105', '20261231', '', '', '12월 31일 목요일']);
+  });
+
+  var ROSTER = { showNumbers: false, students: [{ name: '가', bm: 12, bd: 15 }, { name: '나', bm: 12, bd: 3, hideBirthday: true }, { name: '', bm: 12, bd: 20 }, { name: '라', bm: 3, bd: 1 }] };
+
+  test('생일: 이번 달 것만 날짜 순으로, 표시를 끈 학생은 뺀다', function () {
+    same(S.birthdaysIn(ROSTER, '20261215'), [{ number: 1, day: 15, today: true }, { number: 3, day: 20, today: false }]);
+  });
+
+  test('이름 표시: 이름이 없거나 번호로 보이기를 켜면 번호만 나온다', function () {
+    var hidden = { showNumbers: true, students: ROSTER.students };
+    same([S.displayName(ROSTER, 1), S.displayName(ROSTER, 3), S.displayName(hidden, 1), S.displayName(hidden, 4), S.displayName(ROSTER, 9)], ['가', '3번', '1번', '4번', '9번']);
   });
 
   /* ---------- 결과 ---------- */

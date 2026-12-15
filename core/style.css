@@ -219,3 +219,53 @@ button { font-family: inherit; color: inherit; }
 .pick-row span { font-size: 0.9rem; color: #5a6478; }
 .pop-list { margin-bottom: 1rem; }
 .pop-item { display: inline-block; width: 33.3%; font-size: 1rem; font-weight: 700; line-height: 2; vertical-align: top; }
+
+/* ---------- 입력 위젯 ---------- */
+/* 누르면 입력 화면이 열리는 카드: 제목 오른쪽에 연필 표시 */
+.w-editable:after { content: "\270E"; position: absolute; right: 0.7rem; top: 0.55rem; font-size: 1.1rem; line-height: 1.8rem; color: #b3bac8; }
+.w-editable .w-title { right: 2.2rem; }
+.w-item-time { color: #8a93a5; font-weight: 600; }
+.w-dday { display: inline-block; min-width: 3.6em; margin-right: 0.4em; font-family: "Jua", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; -webkit-flex: none; flex: none; }
+.w-chips { line-height: 1.3; }
+.w-chip { display: inline-block; margin: 0.15rem; padding: 0.2rem 0.9rem; border-radius: 2rem; border: 0.12rem solid #27324d; font-family: "Jua", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 1.7rem; }
+.w-size-M .w-chip { font-size: 2rem; }
+.w-size-L .w-chip { font-size: 3rem; }
+.w-chips-many .w-chip { font-size: 1.15rem; padding: 0.1rem 0.6rem; }
+.w-size-L .w-chips-many .w-chip { font-size: 2.2rem; }
+.w-chips-many .w-num-big { font-size: 1.25rem; }
+.w-size-L .w-chips-many .w-num-big { font-size: 2.6rem; }
+.w-motto { font-family: "Jua", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; line-height: 1.25; word-break: keep-all; }
+.w-cake { font-size: 1.8rem; line-height: 1.1; }
+.w-size-L .w-cake { font-size: 4rem; }
+.w-birthday { font-family: "Jua", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 1.7rem; line-height: 1.2; }
+.w-size-L .w-birthday { font-size: 3.2rem; }
+
+/* ---------- 입력 화면 ---------- */
+.overlay-form { z-index: 11; }
+.overlay-form .ed-head .btn { margin-left: 0.4rem; }
+.fm-body { max-width: 60rem; }
+.fm-input, .fm-area, .fm-select { font-family: inherit; font-size: 1.05rem; font-weight: 600; color: #27324d; background: #fff; border: 0.12rem solid #27324d; border-radius: 0.6rem; padding: 0 0.6rem; height: 2.4rem; vertical-align: middle; -webkit-user-select: text; user-select: text; -webkit-box-sizing: border-box; box-sizing: border-box; }
+.fm-area { display: block; width: 100%; height: auto; padding: 0.5rem 0.7rem; line-height: 1.5; margin-bottom: 0.4rem; resize: vertical; }
+.fm-row { margin-bottom: 0.5rem; line-height: 2.6rem; }
+.fm-label { display: inline-block; min-width: 7.5rem; font-size: 1.05rem; font-weight: 800; }
+.fm-hint { display: inline-block; margin-left: 0.7rem; font-size: 0.9rem; font-weight: 600; color: #5a6478; line-height: 1.4; vertical-align: middle; }
+.fm-check { display: block; font-size: 1rem; font-weight: 700; line-height: 2.2rem; }
+.fm-check input { width: 1.3rem; height: 1.3rem; vertical-align: middle; }
+.fm-td .fm-check { display: inline-block; margin-left: 0.6rem; }
+.fm-line { margin-bottom: 0.4rem; }
+.fm-line .fm-input { margin: 0 0.25rem 0.25rem 0; }
+.fm-in-num { width: 4rem; text-align: center; margin-right: 0.3rem; }
+.fm-in-time { width: 5rem; text-align: center; padding: 0 0.2rem; }
+.fm-in-subject { width: 6.2rem; }
+.fm-in-name { width: 14rem; max-width: 100%; }
+.fm-in-date { width: 11rem; margin-right: 0.4rem; }
+.fm-in-wide { width: 28rem; max-width: 70%; }
+.fm-table { margin-bottom: 0.6rem; }
+.fm-tr { white-space: nowrap; margin-bottom: 0.3rem; }
+.fm-th { font-size: 0.9rem; font-weight: 800; color: #5a6478; }
+.fm-td { display: inline-block; vertical-align: middle; margin-right: 0.5rem; }
+.fm-td-no { width: 3rem; font-weight: 800; text-align: center; }
+.fm-td-name { width: 14.5rem; }
+.fm-td-time { width: 11.5rem; }
+.fm-td-day { width: 6.2rem; text-align: center; margin-right: 0.3rem; }
+.fm-tt { overflow-x: auto; -webkit-overflow-scrolling: touch; }

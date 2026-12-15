@@ -1,0 +1,296 @@
+/* 학급 규칙: 시간표의 지금 교시, 당번 순환, 날짜별 알림, D-day, 생일을 계산합니다.
+   화면도 저장소도 쓰지 않는 순수 계산이라 단위 테스트로 확인합니다.
+   날짜는 "20261215" 같은 8자리 글자로 주고받습니다. */
+(function () {
+  'use strict';
+  var CDB = window.CDB = window.CDB || {};
+  var DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  /* "20261215" → 날짜 (낮 12시로 잡아 서머타임 같은 어긋남을 피합니다) */
+  function toDate(ymd) {
+    var s = String(ymd);
+    return new Date(parseInt(s.substring(0, 4), 10), parseInt(s.substring(4, 6), 10) - 1, parseInt(s.substring(6, 8), 10), 12);
+  }
+
+  function toYmd(d) {
+    return '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+  }
+
+  function addDays(ymd, n) {
+    var d = toDate(ymd);
+    d.setDate(d.getDate() + n);
+    return toYmd(d);
+  }
+
+  function weekday(ymd) { return toDate(ymd).getDay(); }
+
+  /* 두 날짜 사이의 날 수 (b - a) */
+  function daysBetween(a, b) {
+    return Math.round((toDate(b).getTime() - toDate(a).getTime()) / 86400000);
+  }
+
+  function has(list, value) {
+    var i;
+    for (i = 0; list && i < list.length; i++) { if (list[i] === value) { return true; } }
+    return false;
+  }
+
+  /* 등교일: 토·일이 아니고, 건너뛰기로 한 날이 아닌 날 */
+  function isSchoolDay(ymd, skips) {
+    var w = weekday(ymd);
+    return w !== 0 && w !== 6 && !has(skips, ymd);
+  }
+
+  /* ymd가 등교일이면 그날, 아니면 그 뒤 첫 등교일 */
+  function schoolDayOnOrAfter(ymd, skips) {
+    var d = ymd;
+    var guard = 0;
+    while (!isSchoolDay(d, skips) && guard < 400) { d = addDays(d, 1); guard++; }
+    return d;
+  }
+
+  function nextSchoolDay(ymd, skips) {
+    return schoolDayOnOrAfter(addDays(ymd, 1), skips);
+  }
+
+  /* a부터 b 바로 앞까지의 등교일 수 (a ≤ b) */
+  function schoolDaysBetween(a, b, skips) {
+    var n = 0;
+    var d = a;
+    var guard = 0;
+    while (d < b && guard < 4000) {
+      if (isSchoolDay(d, skips)) { n++; }
+      d = addDays(d, 1);
+      guard++;
+    }
+    return n;
+  }
+
+  /* 그 주의 월요일 */
+  function mondayOf(ymd) {
+    var w = weekday(ymd);
+    return addDays(ymd, w === 0 ? -6 : 1 - w);
+  }
+
+  /* ---------- 시간표 ---------- */
+
+  /* "9:05" 또는 "0905" → 자정부터의 분. 읽지 못하면 -1 */
+  function minutes(text) {
+    var m = /^\s*(\d{1,2})\s*[:시.]?\s*(\d{2})\s*$/.exec(String(text || ''));
+    var h, mm;
+    if (!m) { return -1; }
+    h = parseInt(m[1], 10);
+    mm = parseInt(m[2], 10);
+    if (h > 23 || mm > 59) { return -1; }
+    return h * 60 + mm;
+  }
+
+  /* 분 → "09:05" */
+  function clock(min) {
+    return pad(Math.floor(min / 60)) + ':' + pad(min % 60);
+  }
+
+  /* 초등 40분 수업의 흔한 일과. 학교마다 달라 선생님이 고칩니다 */
+  var DEFAULT_PERIODS = [
+    { start: '09:00', end: '09:40' }, { start: '09:50', end: '10:30' }, { start: '10:40', end: '11:20' },
+    { start: '11:30', end: '12:10' }, { start: '13:00', end: '13:40' }, { start: '13:50', end: '14:30' },
+    { start: '14:40', end: '15:20' }
+  ];
+
+  /* 그날의 과목 목록. '오늘만 바꾸기'가 그 날짜 것이면 그것을, 아니면 요일 시간표를 씁니다.
+     끝의 빈 교시는 잘라 냅니다. 돌려주는 것: { subjects: [...], changed: 오늘만 바꾼 것인지 } */
+  function subjectsFor(tt, ymd) {
+    var w = weekday(ymd);
+    var list = [];
+    var changed = false;
+    var src, i;
+    if (tt && tt.today && tt.today.date === ymd && tt.today.subjects) {
+      src = tt.today.subjects;
+      changed = true;
+    } else {
+      src = (tt && tt.days && tt.days[w]) || [];
+    }
+    for (i = 0; i < src.length; i++) { list.push(String(src[i] || '').replace(/^\s+|\s+$/g, '')); }
+    while (list.length && !list[list.length - 1]) { list.pop(); }
+    return { subjects: list, changed: changed };
+  }
+
+  /* 지금 교시. count는 오늘 교시 수, nowMin은 자정부터의 분.
+     돌려주는 것: { index, state }
+       state 'now'    index 교시 수업 중
+             'next'   쉬는 시간이나 등교 전. index는 다음 교시
+             'done'   오늘 수업이 모두 끝남 (index = count)
+             'none'   시각을 몰라 강조하지 않음 */
+  function currentPeriod(periods, count, nowMin) {
+    var i, s, e;
+    for (i = 0; i < count; i++) {
+      s = periods && periods[i] ? minutes(periods[i].start) : -1;
+      e = periods && periods[i] ? minutes(periods[i].end) : -1;
+      if (s < 0 || e < 0) { return { index: -1, state: 'none' }; }
+      if (nowMin < s) { return { index: i, state: 'next' }; }
+      if (nowMin < e) { return { index: i, state: 'now' }; }
+    }
+    return { index: count, state: 'done' };
+  }
+
+  /* ---------- 당번 순환 ---------- */
+
+  /* cfg: { per: 한 번에 몇 명, cycle: 'day' | 'week', anchor: 기준 날짜, first: 기준 날짜의 첫 당번 번호, skips: [건너뛸 날짜] }
+     count: 학급 인원. today: 오늘 날짜.
+     주말이나 건너뛰는 날에는 다음 등교일의 당번을 보여 줍니다.
+     돌려주는 것: { numbers: [번호...], date: 그 당번의 날짜, isToday } */
+  function dutyFor(cfg, count, today) {
+    var per = Math.max(1, Math.min(cfg.per || 1, count));
+    var skips = cfg.skips || [];
+    var target = schoolDayOnOrAfter(today, skips);
+    var anchor = cfg.anchor || today;
+    var steps = 0;
+    var numbers = [];
+    var start, i;
+    if (count < 1) { return { numbers: [], date: target, isToday: target === today }; }
+    if (cfg.cycle === 'week') {
+      steps = Math.round(daysBetween(mondayOf(anchor), mondayOf(target)) / 7);
+    } else if (anchor <= target) {
+      steps = schoolDaysBetween(schoolDayOnOrAfter(anchor, skips), target, skips);
+    } else {
+      steps = -schoolDaysBetween(target, schoolDayOnOrAfter(anchor, skips), skips);
+    }
+    start = (((cfg.first || 1) - 1 + steps * per) % count + count) % count;
+    for (i = 0; i < per; i++) { numbers.push((start + i) % count + 1); }
+    return { numbers: numbers, date: target, isToday: target === today };
+  }
+
+  /* ---------- 날짜별 알림 ---------- */
+
+  /* notes: { "20261215": { notice, homework, supplies }, ... }
+     오늘 것이 있으면 오늘 것, 없으면 그 전의 가장 가까운 날 것을 고릅니다 (아침에는 어제 알림장이 보입니다).
+     14일보다 오래된 것은 보여 주지 않습니다. 없으면 null */
+  function notesFor(notes, today) {
+    var best = null;
+    var key;
+    for (key in notes) {
+      if (notes.hasOwnProperty(key) && key <= today && (!best || key > best)) { best = key; }
+    }
+    if (!best || daysBetween(best, today) > 14) { return null; }
+    return { date: best, entry: notes[best], isToday: best === today };
+  }
+
+  /* 준비물 제목: 알림장을 쓴 날의 다음 등교일에 가져올 것이므로, 보는 날에 맞춰 부릅니다 */
+  function suppliesLabel(entryDate, today) {
+    var due = nextSchoolDay(entryDate);
+    if (today === due) { return '오늘 준비물'; }
+    if (today < due) { return (daysBetween(today, due) === 1 ? '내일' : DAY_NAMES[weekday(due)] + '요일') + ' 준비물'; }
+    return '준비물';
+  }
+
+  /* 오래된 알림을 지웁니다 (keepDays일보다 오래된 것) */
+  function pruneNotes(notes, today, keepDays) {
+    var out = {};
+    var key;
+    for (key in notes) {
+      if (notes.hasOwnProperty(key) && daysBetween(key, today) <= keepDays) { out[key] = notes[key]; }
+    }
+    return out;
+  }
+
+  /* 여러 줄 글 → 빈 줄을 뺀 줄 목록 */
+  function lines(text) {
+    var parts = String(text || '').split(/\r?\n/);
+    var out = [];
+    var i, s;
+    for (i = 0; i < parts.length; i++) {
+      s = parts[i].replace(/^\s+|\s+$/g, '');
+      if (s) { out.push(s); }
+    }
+    return out;
+  }
+
+  /* ---------- D-day ---------- */
+
+  /* "2026-12-31" → "20261231". 읽지 못하면 '' */
+  function dateKey(text) {
+    var m = /^\s*(\d{4})\D?(\d{1,2})\D?(\d{1,2})\s*$/.exec(String(text || ''));
+    var mo, d;
+    if (!m) { return ''; }
+    mo = parseInt(m[2], 10);
+    d = parseInt(m[3], 10);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) { return ''; }
+    return m[1] + pad(mo) + pad(d);
+  }
+
+  /* 지나지 않은 것만, 가까운 것부터. 돌려주는 것: [{ name, date, days, label }] */
+  function ddayList(events, today) {
+    var out = [];
+    var i, key, days;
+    for (i = 0; events && i < events.length; i++) {
+      key = dateKey(events[i].date);
+      if (!key || !events[i].name) { continue; }
+      days = daysBetween(today, key);
+      if (days < 0) { continue; }
+      out.push({ name: events[i].name, date: key, days: days, label: days === 0 ? 'D-DAY' : 'D-' + days });
+    }
+    out.sort(function (a, b) { return a.days - b.days; });
+    return out;
+  }
+
+  /* "20261231" → "12월 31일 목요일" */
+  function dateText(ymd, withDay) {
+    var d = toDate(ymd);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일' + (withDay ? ' ' + DAY_NAMES[d.getDay()] + '요일' : '');
+  }
+
+  /* ---------- 명단과 생일 ---------- */
+
+  /* 화면에 보일 이름. 번호로 보이기를 켰거나 이름이 비어 있으면 "7번" */
+  function displayName(roster, number) {
+    var s = roster && roster.students ? roster.students[number - 1] : null;
+    if (!s || !s.name || roster.showNumbers) { return number + '번'; }
+    return s.name;
+  }
+
+  /* 이번 달 생일. 표시를 끈 학생은 빠집니다. 돌려주는 것: [{ number, day, today }] (날짜 순) */
+  function birthdaysIn(roster, today) {
+    var month = parseInt(String(today).substring(4, 6), 10);
+    var day = parseInt(String(today).substring(6, 8), 10);
+    var out = [];
+    var list = roster && roster.students ? roster.students : [];
+    var i, s;
+    for (i = 0; i < list.length; i++) {
+      s = list[i];
+      if (!s || s.hideBirthday || parseInt(s.bm, 10) !== month || !(parseInt(s.bd, 10) >= 1)) { continue; }
+      out.push({ number: i + 1, day: parseInt(s.bd, 10), today: parseInt(s.bd, 10) === day });
+    }
+    out.sort(function (a, b) { return a.day - b.day || a.number - b.number; });
+    return out;
+  }
+
+  CDB.school = {
+    DAY_NAMES: DAY_NAMES,
+    DEFAULT_PERIODS: DEFAULT_PERIODS,
+    toDate: toDate,
+    toYmd: toYmd,
+    addDays: addDays,
+    weekday: weekday,
+    daysBetween: daysBetween,
+    isSchoolDay: isSchoolDay,
+    nextSchoolDay: nextSchoolDay,
+    schoolDayOnOrAfter: schoolDayOnOrAfter,
+    mondayOf: mondayOf,
+    minutes: minutes,
+    clock: clock,
+    subjectsFor: subjectsFor,
+    currentPeriod: currentPeriod,
+    dutyFor: dutyFor,
+    notesFor: notesFor,
+    suppliesLabel: suppliesLabel,
+    pruneNotes: pruneNotes,
+    lines: lines,
+    dateKey: dateKey,
+    ddayList: ddayList,
+    dateText: dateText,
+    displayName: displayName,
+    birthdaysIn: birthdaysIn
+  };
+})();

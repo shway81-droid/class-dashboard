@@ -60,6 +60,10 @@
       /* 잠금 화면이 닫히면서 자동 넘김을 다시 켜므로, 구성 화면이 떠 있는 동안은 다시 멈춥니다 */
       return CDB.lock.change(function () { CDB.board.pause(true); draw('편집 잠금 숫자를 바꿨습니다.'); });
     }
+    if (action === 'edit') {
+      return CDB.widgets[items[i].id].edit({ item: items[i] });
+    }
+    if (action === 'roster') { return CDB.roster.edit(); }
     if (action === 'school') {
       return CDB.schoolPicker.open(function (school, err) {
         CDB.board.render();
@@ -107,6 +111,12 @@
       row.appendChild(el('span', 'ed-page', pageOf[item.uid] ? pageOf[item.uid] + '쪽' : '맨 위'));
       row.appendChild(el('span', 'ed-name', item.title || def.name));
 
+      if (def.edit) {
+        sizes = el('span', 'ed-group');
+        sizes.appendChild(button('내용 넣기', 'btn btn-main', 'edit', i));
+        row.appendChild(sizes);
+      }
+
       sizes = el('span', 'ed-group');
       for (k = 0; def.zone !== 'header' && k < CDB.SIZE_ORDER.length; k++) {
         b = button(CDB.SIZES[CDB.SIZE_ORDER[k]].name, item.size === CDB.SIZE_ORDER[k] ? 'btn btn-on' : 'btn', 'size', i + ':' + CDB.SIZE_ORDER[k]);
@@ -145,6 +155,18 @@
     } else {
       panel.appendChild(el('p', 'ed-note', '학교를 고르면 급식, 날씨, 미세먼지가 자동으로 채워집니다.'));
     }
+  }
+
+  function drawRoster(panel) {
+    var roster = CDB.roster.get();
+    var n = roster.students.length;
+    var row = el('div', 'ed-row');
+    var group = el('span', 'ed-group');
+    row.appendChild(el('span', 'ed-name', n ? '우리 반 ' + n + '명' : '명단을 아직 넣지 않았습니다'));
+    group.appendChild(button(n ? '명단 고치기' : '명단 넣기', 'btn', 'roster'));
+    row.appendChild(group);
+    panel.appendChild(row);
+    panel.appendChild(el('p', 'ed-note', '당번과 생일에 씁니다. 이 태블릿에만 저장되고' + (n && roster.showNumbers ? ', 화면에는 번호로 보입니다.' : ' 어디로도 보내지 않습니다.')));
   }
 
   function drawCatalog(panel) {
@@ -219,8 +241,11 @@
     panel.appendChild(el('h2', 'ed-sub', '우리 학교'));
     drawSchool(panel);
 
+    panel.appendChild(el('h2', 'ed-sub', '우리 반 명단'));
+    drawRoster(panel);
+
     panel.appendChild(el('h2', 'ed-sub', '놓인 위젯'));
-    panel.appendChild(el('p', 'ed-note', '시계와 날씨는 맨 위 하늘에 늘 떠 있습니다. 나머지는 한 쪽에 가로 4칸, 세로 2칸으로 놓입니다. 작게 1칸, 보통 2칸, 크게 4칸이고, 한 쪽에 6개까지입니다.'));
+    panel.appendChild(el('p', 'ed-note', '「내용 넣기」로 시간표, 알림장 같은 내용을 넣습니다. 대시보드에서 카드를 눌러도 같은 화면이 열립니다. 시계와 날씨는 맨 위 하늘에 늘 떠 있습니다. 나머지는 한 쪽에 가로 4칸, 세로 2칸으로 놓입니다. 작게 1칸, 보통 2칸, 크게 4칸이고, 한 쪽에 6개까지입니다.'));
     drawPlaced(panel, CDB.board.getLayout());
 
     panel.appendChild(el('h2', 'ed-sub', '위젯 넣기'));
@@ -259,5 +284,5 @@
     draw();
   }
 
-  CDB.editor = { open: open, close: close };
+  CDB.editor = { open: open, close: close, redraw: function () { draw(); }, isOpen: function () { return !!overlay; } };
 })();
