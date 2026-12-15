@@ -9,6 +9,7 @@
      color      제목과 강조 색 'sky', 'mint', 'peach', 'lemon', 'lilac', 'rose'
      zone       'header'면 격자가 아니라 맨 위 하늘에 놓입니다. side는 'left' 또는 'right'
      size       기본 크기 'S'(작게 1칸), 'M'(보통 2칸), 'L'(크게 4칸)
+     optional   true면 처음 구성에 넣지 않고 꾸미기에서만 넣을 수 있습니다
      needs      필요한 것 ['학교', '위치', '명단', '시간표']
      privacy    '없음' 또는 '이름'. '이름'이면 번호 표시 선택지를 반드시 제공
      render     function (칸, ctx) 위젯 칸에 내용을 그립니다. ctx = { size, item, store }

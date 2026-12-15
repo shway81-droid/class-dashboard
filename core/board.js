@@ -31,13 +31,23 @@
     var i, def;
     for (i = 0; i < CDB.widgetOrder.length; i++) {
       def = CDB.widgets[CDB.widgetOrder[i]];
+      /* optional인 위젯은 처음 구성에 넣지 않고, 꾸미기에서 넣을 수 있게만 둡니다 */
+      if (def.optional) { continue; }
       items.push({ uid: 'w' + (i + 1), id: def.id, size: def.size });
     }
     return items;
   }
 
+  /* 위젯 구성이 크게 바뀌면 숫자를 올립니다. 예전에 저장된 구성은 버리고 처음 구성으로 돌아갑니다 */
+  var LAYOUT_VERSION = 4;
+
   function getLayout() {
-    var saved = CDB.store.get('layout', null);
+    var saved;
+    if (CDB.store.get('layoutVersion', 0) !== LAYOUT_VERSION) {
+      CDB.store.remove('layout');
+      CDB.store.set('layoutVersion', LAYOUT_VERSION);
+    }
+    saved = CDB.store.get('layout', null);
     var items = [];
     var i;
     /* 한 번도 저장한 적이 없으면 등록된 위젯을 기본 크기로 모두 놓습니다 */
@@ -273,6 +283,38 @@
     };
   }
 
+  /* 새 데이터가 도착했을 때: 여러 번 불려도 잠깐 모았다가 한 번만 다시 그립니다 */
+  var soonTimer = null;
+  function refreshSoon() {
+    if (soonTimer) { return; }
+    soonTimer = window.setTimeout(function () { soonTimer = null; render(); }, 300);
+  }
+
+  /* 작은 안내 창: 제목, 줄 목록, 닫기 */
+  function popup(title, lines, note) {
+    var overlay = el('div', 'overlay');
+    var box = el('div', 'pop-box');
+    var list = el('div', 'pop-list');
+    var close = el('button', 'btn btn-main', '닫기');
+    var i;
+    box.appendChild(el('h2', 'ed-sub', title));
+    if (note) { box.appendChild(el('p', 'ed-note', note)); }
+    for (i = 0; i < lines.length; i++) { list.appendChild(el('span', 'pop-item', lines[i])); }
+    box.appendChild(list);
+    close.setAttribute('type', 'button');
+    box.appendChild(close);
+    overlay.appendChild(box);
+    function shut() {
+      if (overlay.parentNode) { overlay.parentNode.removeChild(overlay); }
+      pause(false);
+    }
+    close.onclick = shut;
+    overlay.onclick = function (e) { if ((e || window.event).target === overlay) { shut(); } };
+    pause(true);
+    document.body.appendChild(overlay);
+  }
+  CDB.popup = popup;
+
   /* ---------- 글자 크기: 화면 크기에 맞춰 기준 글자 크기를 정합니다 ---------- */
   function fitFont() {
     var w = window.innerWidth || document.documentElement.clientWidth;
@@ -283,6 +325,7 @@
 
   CDB.board = {
     render: render,
+    refreshSoon: refreshSoon,
     next: next,
     prev: prev,
     go: go,

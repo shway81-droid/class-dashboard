@@ -158,6 +158,22 @@ button { font-family: inherit; color: inherit; }
 .w-badge { display: inline-block; padding: 0.1rem 0.7rem; border-radius: 1rem; font-size: 0.95rem; line-height: 1.5rem; }
 .w-foot { padding: 0.3rem 0.55rem 0; }
 
+/* 안내 글: 학교를 아직 안 골랐을 때, 받는 중, 급식 없는 날 */
+.w-msg { font-size: 1.05rem; font-weight: 700; color: #5a6478; line-height: 1.4; }
+.w-size-L .w-msg { font-size: 1.4rem; }
+.w-note { font-size: 0.8rem; font-weight: 600; color: #8a93a5; margin-top: 0.3rem; }
+.w-allergy { font-size: 0.6em; font-weight: 600; color: #8a93a5; margin-left: 0.5rem; -webkit-flex: none; flex: none; }
+.h-msg { height: 100%; padding: 0 1rem 0.4rem; font-size: 1.15rem; font-weight: 700; color: #5a6478;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+  -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; text-align: center; }
+.h-tail { float: right; font-size: 0.7rem; font-weight: 600; color: #8a93a5; margin-left: 0.6rem; }
+.h-dust-none { background: #9aa3b5; }
+
+/* 큰 신호등 */
+.w-lamp { display: inline-block; width: 3rem; height: 3rem; border-radius: 50%; border: 0.14rem solid #27324d; }
+.w-lamp-word { font-family: "Jua", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 1.5rem; margin-top: 0.2rem; }
+
 /* ---------- 겹쳐 뜨는 화면 ---------- */
 .overlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(39, 50, 77, 0.55); z-index: 10; text-align: center; }
 .overlay-editor { background: #f3f9ee; text-align: left; }
@@ -192,3 +208,14 @@ button { font-family: inherit; color: inherit; }
 .btn-on { background: #27324d; color: #fff; }
 .btn-main { background: #27324d; color: #fff; padding: 0 1.5rem; }
 .btn-warn { color: #d0392b; }
+
+/* 학교 고르기, 안내 창 */
+.pick-box, .pop-box { display: inline-block; text-align: left; margin-top: 1.5rem; padding: 1.2rem 1.4rem 1.4rem; background: #fff; border: 0.14rem solid #27324d; border-radius: 1.1rem; width: 36rem; max-width: 94%; max-height: 90%; overflow-y: auto; box-shadow: 0 0.3rem 0 rgba(39, 50, 77, 0.35); }
+.pick-box .ed-sub, .pop-box .ed-sub { margin-top: 0; }
+.pick-line { white-space: nowrap; margin-bottom: 0.8rem; }
+.pick-input { width: 18rem; max-width: 55%; height: 2.5rem; padding: 0 0.8rem; font-size: 1.1rem; font-family: inherit; border: 0.12rem solid #27324d; border-radius: 0.7rem; vertical-align: middle; color: #27324d; background: #fff; -webkit-user-select: text; user-select: text; }
+.pick-row { display: block; width: 100%; text-align: left; padding: 0.6rem 0.9rem; margin-bottom: 0.4rem; border: 0.12rem solid #27324d; border-radius: 0.7rem; background: #fff; font-size: 1rem; }
+.pick-row b { display: block; font-size: 1.15rem; }
+.pick-row span { font-size: 0.9rem; color: #5a6478; }
+.pop-list { margin-bottom: 1rem; }
+.pop-item { display: inline-block; width: 33.3%; font-size: 1rem; font-weight: 700; line-height: 2; vertical-align: top; }

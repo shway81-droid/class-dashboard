@@ -60,6 +60,26 @@
       /* 잠금 화면이 닫히면서 자동 넘김을 다시 켜므로, 구성 화면이 떠 있는 동안은 다시 멈춥니다 */
       return CDB.lock.change(function () { CDB.board.pause(true); draw('편집 잠금 숫자를 바꿨습니다.'); });
     }
+    if (action === 'school') {
+      return CDB.schoolPicker.open(function (school, err) {
+        CDB.board.render();
+        draw(school.name + (err ? '을(를) 골랐습니다. 위치는 찾지 못했습니다.' : '을(를) 골랐습니다.'));
+      });
+    }
+    if (action === 'relocate') {
+      draw('학교 위치를 찾는 중입니다…');
+      return CDB.schoolPicker.relocate(function (err) {
+        CDB.board.render();
+        draw(err ? '위치를 찾지 못했습니다. 잠시 뒤에 다시 해 주세요.' : '학교 위치를 찾았습니다.');
+      });
+    }
+    if (action === 'signal') {
+      settings = CDB.board.getSettings();
+      settings.signalOverride = arg === 'auto' ? null : { date: CDB.rules.ymd(new Date()), level: arg };
+      CDB.board.saveSettings(settings);
+      CDB.board.render();
+      return draw();
+    }
     if (action === 'reset') {
       CDB.store.remove('layout');
       CDB.board.render();
@@ -111,11 +131,32 @@
     panel.appendChild(list);
   }
 
+  function drawSchool(panel) {
+    var s = CDB.sources.getSchool();
+    var row = el('div', 'ed-row');
+    var group = el('span', 'ed-group');
+    row.appendChild(el('span', 'ed-name', s ? s.name : '학교를 아직 고르지 않았습니다'));
+    group.appendChild(button(s ? '학교 바꾸기' : '학교 고르기', s ? 'btn' : 'btn btn-main', 'school'));
+    if (s && typeof s.lat !== 'number') { group.appendChild(button('위치 다시 찾기', 'btn btn-main', 'relocate')); }
+    row.appendChild(group);
+    panel.appendChild(row);
+    if (s) {
+      panel.appendChild(el('p', 'ed-note', s.address + (s.place ? ' · 날씨 위치: ' + s.place + ' (위치 데이터 © OpenStreetMap)' : ' · 날씨 위치를 아직 찾지 못했습니다')));
+    } else {
+      panel.appendChild(el('p', 'ed-note', '학교를 고르면 급식, 날씨, 미세먼지가 자동으로 채워집니다.'));
+    }
+  }
+
   function drawCatalog(panel) {
     var box = el('div', 'ed-catalog');
+    var placed = {};
+    var items = CDB.board.getLayout();
     var i, def, b;
+    for (i = 0; i < items.length; i++) { placed[items[i].id] = true; }
     for (i = 0; i < CDB.widgetOrder.length; i++) {
       def = CDB.widgets[CDB.widgetOrder[i]];
+      /* 맨 위에 놓이는 시계와 날씨는 하나씩만 */
+      if (def.zone === 'header' && placed[def.id]) { continue; }
       b = button('+ ' + (def.icon ? def.icon + ' ' : '') + def.name, 'btn', 'add', def.id);
       box.appendChild(b);
     }
@@ -124,10 +165,24 @@
 
   function drawSettings(panel) {
     var choices = [[0, '끔'], [10, '10초'], [20, '20초'], [30, '30초'], [60, '1분']];
-    var now = CDB.board.getSettings().flipSeconds;
+    var lights = [['auto', '자동'], ['go', '초록'], ['care', '노랑'], ['stop', '빨강']];
+    var settings = CDB.board.getSettings();
+    var now = settings.flipSeconds;
+    var over = settings.signalOverride;
+    var light = over && over.date === CDB.rules.ymd(new Date()) ? over.level : 'auto';
     var row = el('div', 'ed-row');
     var group = el('span', 'ed-group');
     var i;
+
+    row.appendChild(el('span', 'ed-name', '바깥놀이 (오늘만)'));
+    for (i = 0; i < lights.length; i++) {
+      group.appendChild(button(lights[i][1], light === lights[i][0] ? 'btn btn-on' : 'btn', 'signal', lights[i][0]));
+    }
+    row.appendChild(group);
+    panel.appendChild(row);
+
+    row = el('div', 'ed-row');
+    group = el('span', 'ed-group');
     row.appendChild(el('span', 'ed-name', '쪽 자동 넘김'));
     for (i = 0; i < choices.length; i++) {
       group.appendChild(button(choices[i][1], now === choices[i][0] ? 'btn btn-on' : 'btn', 'flip', choices[i][0]));
@@ -160,6 +215,9 @@
       panel.appendChild(el('p', 'ed-note ed-note-warn', '이 브라우저는 저장이 막혀 있어, 새로 고치면 구성이 사라집니다.'));
     }
     if (message) { panel.appendChild(el('p', 'ed-note ed-note-ok', message)); }
+
+    panel.appendChild(el('h2', 'ed-sub', '우리 학교'));
+    drawSchool(panel);
 
     panel.appendChild(el('h2', 'ed-sub', '놓인 위젯'));
     panel.appendChild(el('p', 'ed-note', '시계와 날씨는 맨 위 하늘에 늘 떠 있습니다. 나머지는 한 쪽에 가로 4칸, 세로 2칸으로 놓입니다. 작게 1칸, 보통 2칸, 크게 4칸이고, 한 쪽에 6개까지입니다.'));
