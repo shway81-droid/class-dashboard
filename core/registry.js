@@ -5,6 +5,9 @@
      id, name   위젯 식별자와 화면에 보이는 이름
      number     조사 문서의 위젯 번호
      bundle     속한 꾸러미 (아침, 알림, 운영)
+     icon       탭과 목록에 붙는 그림 글자 (예: '🍚')
+     color      제목과 강조 색 'sky', 'mint', 'peach', 'lemon', 'lilac', 'rose'
+     zone       'header'면 격자가 아니라 맨 위 하늘에 놓입니다. side는 'left' 또는 'right'
      size       기본 크기 'S'(작게 1칸), 'M'(보통 2칸), 'L'(크게 4칸)
      needs      필요한 것 ['학교', '위치', '명단', '시간표']
      privacy    '없음' 또는 '이름'. '이름'이면 번호 표시 선택지를 반드시 제공
@@ -23,6 +26,9 @@
   };
   CDB.SIZE_ORDER = ['S', 'M', 'L'];
 
+  /* 색 이름. 실제 색은 core/style.css의 .w-c-이름 에 있습니다 */
+  CDB.COLORS = { sky: 1, mint: 1, peach: 1, lemon: 1, lilac: 1, rose: 1 };
+
   CDB.widgets = {};      /* id → 위젯 정의 */
   CDB.widgetOrder = [];  /* 등록된 순서 */
 
@@ -34,6 +40,7 @@
     if (!CDB.SIZES[def.size]) { def.size = 'S'; }
     if (!def.needs) { def.needs = []; }
     if (!def.privacy) { def.privacy = '없음'; }
+    if (!CDB.COLORS[def.color]) { def.color = 'sky'; }
     CDB.widgets[def.id] = def;
     CDB.widgetOrder.push(def.id);
     return def;

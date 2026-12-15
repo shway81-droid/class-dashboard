@@ -6,33 +6,49 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>학급 대시보드</title>
+<!-- 제목과 시계에 쓰는 둥근 글꼴 '주아'(배달의민족 주아체, SIL 오픈 폰트 라이선스).
+     인터넷이 없으면 기기 글꼴로 대신 보입니다 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <!-- 고친 파일이 바로 반영되도록 주소에 버전 숫자를 붙입니다. 파일을 고치면 숫자를 올립니다 -->
-<link rel="stylesheet" href="core/style.css?v=1">
+<link rel="stylesheet" href="core/style.css?v=3">
 </head>
 <body>
 
-<div id="board"></div>
+<!-- 하늘: 구름, 탭, 머리띠(시계와 날씨) -->
+<div id="sky">
+  <span class="cloud cloud-1"></span>
+  <span class="cloud cloud-2"></span>
+  <span class="cloud cloud-3"></span>
 
-<div id="bar">
-  <button type="button" class="bar-btn" id="btnPrev" aria-label="앞쪽">‹</button>
-  <button type="button" class="bar-btn" id="btnNext" aria-label="다음 쪽">›</button>
-  <span id="dots"></span>
-  <span id="warn">저장이 막혀 있어요</span>
-  <button type="button" class="bar-btn" id="btnEdit" aria-label="화면 구성">⚙</button>
+  <div id="topbar">
+    <div id="tabs"></div>
+    <span id="warn">저장이 막혀 있어요</span>
+    <button type="button" class="tab" id="btnEdit"><span class="tab-icon">⚙</span><span>꾸미기</span></button>
+  </div>
+
+  <div id="header">
+    <div id="headLeft"></div>
+    <div id="headRight"></div>
+  </div>
+
+  <div id="grass"></div>
 </div>
 
+<!-- 위젯 격자 -->
+<div id="board"></div>
+
 <!-- 틀 -->
-<script src="core/store.js?v=1"></script>
-<script src="core/registry.js?v=1"></script>
-<script src="core/layout.js?v=1"></script>
-<script src="core/board.js?v=1"></script>
-<script src="core/lock.js?v=1"></script>
-<script src="core/editor.js?v=1"></script>
+<script src="core/store.js?v=3"></script>
+<script src="core/registry.js?v=3"></script>
+<script src="core/layout.js?v=3"></script>
+<script src="core/board.js?v=3"></script>
+<script src="core/lock.js?v=3"></script>
+<script src="core/editor.js?v=3"></script>
 
 <!-- 위젯: 파일을 더하면 스스로 목록에 등록됩니다 -->
-<script src="widgets/fake.js?v=1"></script>
+<script src="widgets/fake.js?v=3"></script>
 
 <!-- 시작 (맨 마지막) -->
-<script src="core/app.js?v=1"></script>
+<script src="core/app.js?v=3"></script>
 </body>
 </html>

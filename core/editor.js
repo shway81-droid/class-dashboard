@@ -68,7 +68,7 @@
   }
 
   function drawPlaced(panel, items) {
-    var pages = CDB.paginate(items);
+    var pages = CDB.paginate(CDB.board.splitZones(items).grid);
     var pageOf = {};
     var list = el('div', 'ed-list');
     var p, i, k, item, def, row, sizes, moves, b;
@@ -83,11 +83,12 @@
       item = items[i];
       def = CDB.widgets[item.id];
       row = el('div', 'ed-row');
-      row.appendChild(el('span', 'ed-page', pageOf[item.uid] + '쪽'));
+      /* 머리띠에 놓이는 위젯(시계, 날씨)은 쪽과 크기가 없습니다 */
+      row.appendChild(el('span', 'ed-page', pageOf[item.uid] ? pageOf[item.uid] + '쪽' : '맨 위'));
       row.appendChild(el('span', 'ed-name', item.title || def.name));
 
       sizes = el('span', 'ed-group');
-      for (k = 0; k < CDB.SIZE_ORDER.length; k++) {
+      for (k = 0; def.zone !== 'header' && k < CDB.SIZE_ORDER.length; k++) {
         b = button(CDB.SIZES[CDB.SIZE_ORDER[k]].name, item.size === CDB.SIZE_ORDER[k] ? 'btn btn-on' : 'btn', 'size', i + ':' + CDB.SIZE_ORDER[k]);
         sizes.appendChild(b);
       }
@@ -115,7 +116,7 @@
     var i, def, b;
     for (i = 0; i < CDB.widgetOrder.length; i++) {
       def = CDB.widgets[CDB.widgetOrder[i]];
-      b = button('+ ' + def.name, 'btn', 'add', def.id);
+      b = button('+ ' + (def.icon ? def.icon + ' ' : '') + def.name, 'btn', 'add', def.id);
       box.appendChild(b);
     }
     panel.appendChild(box);
@@ -151,7 +152,7 @@
     CDB.clear(panel);
 
     head = el('div', 'ed-head');
-    head.appendChild(el('h1', 'ed-title', '화면 구성'));
+    head.appendChild(el('h1', 'ed-title', '화면 꾸미기'));
     head.appendChild(button('닫기', 'btn btn-main', 'close'));
     panel.appendChild(head);
 
@@ -161,7 +162,7 @@
     if (message) { panel.appendChild(el('p', 'ed-note ed-note-ok', message)); }
 
     panel.appendChild(el('h2', 'ed-sub', '놓인 위젯'));
-    panel.appendChild(el('p', 'ed-note', '한 쪽에는 가로 4칸, 세로 2칸이 들어갑니다. 작게 1칸, 보통 2칸, 크게 4칸이고, 한 쪽에 6개까지 놓입니다.'));
+    panel.appendChild(el('p', 'ed-note', '시계와 날씨는 맨 위 하늘에 늘 떠 있습니다. 나머지는 한 쪽에 가로 4칸, 세로 2칸으로 놓입니다. 작게 1칸, 보통 2칸, 크게 4칸이고, 한 쪽에 6개까지입니다.'));
     drawPlaced(panel, CDB.board.getLayout());
 
     panel.appendChild(el('h2', 'ed-sub', '위젯 넣기'));

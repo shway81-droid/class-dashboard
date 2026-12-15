@@ -1,4 +1,7 @@
-/* 화면: 저장된 구성을 격자에 그리고 쪽을 넘깁니다.
+/* 화면: 저장된 구성을 그립니다.
+   - 맨 위 탭: 쪽마다 하나씩, 누르면 그 쪽으로 넘어갑니다.
+   - 머리띠: 하늘 배경 위에 늘 떠 있는 자리(왼쪽 시계, 오른쪽 날씨). zone이 'header'인 위젯이 들어갑니다.
+   - 격자: 나머지 위젯을 가로 4칸, 세로 2칸에 놓고 쪽으로 나눕니다.
    CSS 격자(grid) 없이 퍼센트 위치로 놓아 낡은 브라우저에서도 같은 모양이 나옵니다. */
 (function () {
   'use strict';
@@ -6,7 +9,7 @@
 
   var refreshTimers = [];
   var flipTimer = null;
-  var state = { pages: [], current: 0, paused: false };
+  var state = { pages: [], tabs: [], current: 0, paused: false };
 
   /* 요소 만들기 도우미. 글자는 textContent로만 넣어 입력값이 태그로 해석되지 않게 합니다 */
   function el(tag, cls, text) {
@@ -50,6 +53,17 @@
     CDB.store.set('layout', items);
   }
 
+  /* 머리띠에 놓이는 것과 격자에 놓이는 것을 나눕니다 */
+  function splitZones(items) {
+    var out = { header: [], grid: [] };
+    var i;
+    for (i = 0; i < items.length; i++) {
+      if (CDB.widgets[items[i].id].zone === 'header') { out.header.push(items[i]); }
+      else { out.grid.push(items[i]); }
+    }
+    return out;
+  }
+
   function getSettings() {
     var s = CDB.store.get('settings', null) || {};
     if (typeof s.flipSeconds !== 'number') { s.flipSeconds = 20; } /* 0이면 자동 넘김 끔 */
@@ -75,10 +89,10 @@
     while (refreshTimers.length) { window.clearInterval(refreshTimers.pop()); }
   }
 
-  function drawWidget(body, def, item) {
+  function drawWidget(body, def, item, size) {
     clear(body);
     try {
-      def.render(body, { size: item.size, item: item, store: CDB.store });
+      def.render(body, { size: size, item: item, store: CDB.store });
     } catch (e) {
       /* 위젯 하나가 고장 나도 나머지 화면은 그대로 보이게 합니다 */
       clear(body);
@@ -87,12 +101,19 @@
     }
   }
 
+  function keepFresh(body, def, item, size) {
+    drawWidget(body, def, item, size);
+    if (def.refresh > 0) {
+      refreshTimers.push(window.setInterval(function () { drawWidget(body, def, item, size); }, def.refresh * 1000));
+    }
+  }
+
   function buildCell(place) {
     var g = CDB.GRID;
     var item = place.item;
     var def = CDB.widgets[item.id];
     var cell = el('div', 'w-cell w-size-' + item.size);
-    var card = el('div', 'w-card');
+    var card = el('div', 'w-card w-c-' + def.color);
     var body = el('div', 'w-body');
 
     cell.style.left = (place.col * 100 / g.cols) + '%';
@@ -103,27 +124,54 @@
     card.appendChild(el('div', 'w-title', item.title || def.name));
     card.appendChild(body);
     cell.appendChild(card);
-
-    drawWidget(body, def, item);
-    if (def.refresh > 0) {
-      refreshTimers.push(window.setInterval(function () { drawWidget(body, def, item); }, def.refresh * 1000));
-    }
+    keepFresh(body, def, item, item.size);
     return cell;
+  }
+
+  /* 머리띠: 왼쪽(시계)과 오른쪽(날씨) 자리에 위젯을 그립니다. 크기는 'H'로 알려 줍니다 */
+  function renderHeader(items) {
+    var left = document.getElementById('headLeft');
+    var right = document.getElementById('headRight');
+    var i, def, slot;
+    clear(left);
+    clear(right);
+    for (i = 0; i < items.length; i++) {
+      def = CDB.widgets[items[i].id];
+      slot = el('div', 'h-slot');
+      (def.side === 'right' ? right : left).appendChild(slot);
+      keepFresh(slot, def, items[i], 'H');
+    }
+    document.body.className = items.length ? '' : 'no-header';
+  }
+
+  /* 탭 이름: 그 쪽에 놓인 위젯 이름 두 개까지 */
+  function tabLabel(places) {
+    var names = [];
+    var i, item;
+    for (i = 0; i < places.length && i < 2; i++) {
+      item = places[i].item;
+      names.push(item.title || CDB.widgets[item.id].name);
+    }
+    return names.join(' · ') + (places.length > 2 ? ' …' : '');
   }
 
   function render() {
     var board = document.getElementById('board');
-    var dots = document.getElementById('dots');
-    var pages = CDB.paginate(getLayout());
-    var p, i, pageEl, dot;
+    var tabs = document.getElementById('tabs');
+    var zones = splitZones(getLayout());
+    var pages = CDB.paginate(zones.grid);
+    var p, i, pageEl, tab, def;
 
     stopRefresh();
     clear(board);
-    clear(dots);
+    clear(tabs);
     state.pages = [];
+    state.tabs = [];
+
+    renderHeader(zones.header);
 
     if (!pages.length) {
-      board.appendChild(el('p', 'board-empty', '놓인 위젯이 없습니다. 아래 톱니를 눌러 위젯을 넣어 주세요.'));
+      board.appendChild(el('p', 'board-empty', '놓인 위젯이 없습니다. 오른쪽 위 꾸미기를 눌러 위젯을 넣어 주세요.'));
     }
 
     for (p = 0; p < pages.length; p++) {
@@ -132,11 +180,14 @@
       board.appendChild(pageEl);
       state.pages.push(pageEl);
 
-      dot = el('button', 'dot');
-      dot.setAttribute('type', 'button');
-      dot.setAttribute('aria-label', (p + 1) + '쪽');
-      dot.setAttribute('data-page', p);
-      dots.appendChild(dot);
+      def = CDB.widgets[pages[p][0].item.id];
+      tab = el('button', 'tab');
+      tab.setAttribute('type', 'button');
+      tab.setAttribute('data-page', p);
+      if (def.icon) { tab.appendChild(el('span', 'tab-icon', def.icon)); }
+      tab.appendChild(el('span', '', tabLabel(pages[p])));
+      tabs.appendChild(tab);
+      state.tabs.push(tab);
     }
 
     if (state.current >= pages.length) { state.current = Math.max(0, pages.length - 1); }
@@ -146,15 +197,12 @@
 
   /* ---------- 쪽 넘김 ---------- */
   function show(index) {
-    var dots = document.getElementById('dots').childNodes;
     var i;
     state.current = index;
     for (i = 0; i < state.pages.length; i++) {
       state.pages[i].style.display = i === index ? 'block' : 'none';
-      if (dots[i]) { dots[i].className = i === index ? 'dot dot-on' : 'dot'; }
+      state.tabs[i].className = i === index ? 'tab tab-on' : 'tab';
     }
-    /* 쪽이 하나뿐이면 점을 숨깁니다 */
-    document.getElementById('dots').style.visibility = state.pages.length > 1 ? 'visible' : 'hidden';
   }
 
   function go(index) {
@@ -180,23 +228,23 @@
     restartFlip();
   }
 
-  /* 손으로 넘기면 자동 넘김 시간을 처음부터 다시 셉니다 */
-  function userGo(fn) {
-    return function () { fn(); restartFlip(); };
-  }
-
   function bindPaging() {
     var board = document.getElementById('board');
     var startX = null;
     var startY = null;
 
-    document.getElementById('dots').onclick = function (e) {
+    /* 탭 누르기 (탭 안의 글자를 눌러도 되도록 위로 올라가며 찾습니다) */
+    document.getElementById('tabs').onclick = function (e) {
       var t = (e || window.event).target;
-      var p = t && t.getAttribute ? t.getAttribute('data-page') : null;
-      if (p !== null) { go(parseInt(p, 10)); restartFlip(); }
+      while (t && t !== this) {
+        if (t.getAttribute && t.getAttribute('data-page') !== null) {
+          go(parseInt(t.getAttribute('data-page'), 10));
+          restartFlip(); /* 손으로 넘기면 자동 넘김 시간을 처음부터 다시 셉니다 */
+          return;
+        }
+        t = t.parentNode;
+      }
     };
-    document.getElementById('btnPrev').onclick = userGo(prev);
-    document.getElementById('btnNext').onclick = userGo(next);
 
     /* 손가락으로 옆으로 밀기 */
     if (board.addEventListener) {
@@ -229,7 +277,7 @@
   function fitFont() {
     var w = window.innerWidth || document.documentElement.clientWidth;
     var h = window.innerHeight || document.documentElement.clientHeight;
-    var size = Math.max(11, Math.min(w / 50, h / 30));
+    var size = Math.max(10, Math.min(w / 56, h / 34));
     document.documentElement.style.fontSize = size + 'px';
   }
 
@@ -244,6 +292,7 @@
     fitFont: fitFont,
     getLayout: getLayout,
     saveLayout: saveLayout,
+    splitZones: splitZones,
     getSettings: getSettings,
     saveSettings: saveSettings,
     newUid: newUid,
