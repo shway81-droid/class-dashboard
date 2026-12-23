@@ -324,6 +324,22 @@
     return out;
   }
 
+  /* 줄 수가 정해진 칸을 여러 묶음에 나눕니다. 묶음마다 한 줄은 꼭 주고, 남는 줄은 차례로 하나씩 더 줍니다.
+     counts: [묶음마다 필요한 줄 수] → [묶음마다 받은 줄 수] */
+  function shareLines(counts, max) {
+    var out = [];
+    var left = max;
+    var i, gave;
+    for (i = 0; i < counts.length; i++) { out.push(1); left--; }
+    do {
+      gave = false;
+      for (i = 0; i < counts.length && left > 0; i++) {
+        if (out[i] < counts[i]) { out[i]++; left--; gave = true; }
+      }
+    } while (gave && left > 0);
+    return out;
+  }
+
   /* 여러 줄 글 → 빈 줄을 뺀 줄 목록 */
   function lines(text) {
     var parts = String(text || '').split(/\r?\n/);
@@ -414,6 +430,7 @@
     neisTimetable: neisTimetable,
     weekFromAuto: weekFromAuto,
     notesAt: notesAt,
+    shareLines: shareLines,
     mergeDday: mergeDday,
     scheduleRow: scheduleRow,
     holidaysOf: holidaysOf,

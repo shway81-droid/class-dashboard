@@ -14,7 +14,7 @@
 
   CDB.BUILT = {
     1: 'clock', 2: 'weather', 3: 'dust', 4: 'signal', 7: 'meal', 9: 'dday', 13: 'timetable',
-    22: 'notice', 23: 'homework', 24: 'homework',
+    22: 'notice', 23: 'notice', 24: 'notice',
     32: 'duty', 33: 'duty', 34: 'duty', 35: 'duty', 36: 'duty',
     44: 'motto', 85: 'birthday'
   };

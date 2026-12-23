@@ -101,6 +101,25 @@
     return out;
   };
 
+  /* 예전의 '숙제와 준비물' 카드는 알림장 카드에 합쳤습니다.
+     저장된 구성(가져온 파일 포함)에 알림장이 있으면 빼고, 없으면 그 자리를 알림장 카드로 바꿉니다 */
+  CDB.mergeNoteCards = function (items) {
+    var out = [];
+    var has = false;
+    var i, k, copy;
+    for (i = 0; i < items.length; i++) { if (items[i] && items[i].id === 'notice') { has = true; } }
+    for (i = 0; i < items.length; i++) {
+      if (!items[i] || items[i].id !== 'homework') { out.push(items[i]); continue; }
+      if (has) { continue; }
+      copy = {};
+      for (k in items[i]) { if (items[i].hasOwnProperty(k)) { copy[k] = items[i][k]; } }
+      copy.id = 'notice';
+      has = true;
+      out.push(copy);
+    }
+    return out;
+  };
+
   /* 위젯 하나를 켜거나 끕니다. 켜져 있으면 그 위젯을 모두 빼고, 꺼져 있으면 맨 뒤에 하나 더합니다 */
   CDB.toggleWidget = function (widgets, id, current) {
     var out = [];

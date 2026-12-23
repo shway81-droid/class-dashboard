@@ -52,6 +52,7 @@
     var i;
     /* 한 번도 저장한 적이 없으면 등록된 위젯을 기본 크기로 모두 놓습니다 */
     if (!saved || typeof saved.length !== 'number') { return defaultLayout(); }
+    saved = CDB.mergeNoteCards(saved);
     for (i = 0; i < saved.length; i++) {
       /* 지금은 없는 위젯(파일이 빠졌거나 이름이 바뀜)은 건너뜁니다 */
       if (saved[i] && CDB.widgets[saved[i].id]) { items.push(saved[i]); }

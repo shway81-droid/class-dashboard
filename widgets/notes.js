@@ -1,6 +1,6 @@
-/* 알림장 (조사 22번), 숙제와 준비물 (조사 23·24번): 입력 화면 하나에서 세 칸을 함께 넣고 날짜별로 저장합니다.
+/* 알림장 (조사 22번), 숙제와 준비물 (조사 23·24번): 카드 하나에 세 가지를 모두 보여 주고, 입력도 한 화면에서 날짜별로 합니다.
    오늘 것이 없으면 가장 최근 것을 보여 주므로, 아침에는 어제 쓴 알림장과 '오늘 준비물'이 보입니다.
-   하교 시각이 지나면 준비물을 숙제보다 앞에 보여 줍니다.
+   하교 시각이 지나면 준비물 줄을 강조합니다.
    '일주일 치 미리 넣기'로 요일별 내용을 한 번에 넣어 두면, 그날 정한 시각(처음 값 오후 1시)부터 저절로 보입니다.
    저장 모양(cdb.notes): { "20261215": { notice, homework, supplies, pre } }  (칸마다 한 줄에 하나씩 쓴 글, pre는 미리 넣은 것)
    학생 이름이 들어가는 내용(미제출자 등)은 쓰지 않도록 입력 칸에 안내합니다. */
@@ -35,75 +35,54 @@
     box.appendChild(wrap);
   }
 
-  function room(size) { return size === 'L' ? 7 : 3; }
-
-  /* 줄이 칸보다 많으면 마지막 줄을 '외 n가지'로 바꿉니다 */
-  function fit(rows, max) {
-    var out, rest;
-    if (rows.length <= max) { return rows; }
-    out = rows.slice(0, max - 1);
-    rest = rows.length - out.length;
-    out.push({ text: '외 ' + rest + '가지', more: true });
-    return out;
-  }
-
-  /* ---------- 알림장 ---------- */
-  function renderNotice(box, ctx) {
-    var found = pick();
-    var texts = found ? S.lines(found.entry.notice) : [];
-    var rows = [];
-    var list, i, row;
-
-    if (!texts.length) { return message(box, '카드를 눌러 오늘 알림장을 써 주세요'); }
-    for (i = 0; i < texts.length; i++) { rows.push({ text: texts[i], n: i + 1 }); }
-    rows = fit(rows, room(ctx.size));
-
-    list = el('div', 'w-list');
-    for (i = 0; i < rows.length; i++) {
-      row = el('div', 'w-item');
-      if (!rows[i].more) { row.appendChild(el('span', 'w-num', rows[i].n)); }
-      row.appendChild(el('span', 'w-item-text', rows[i].text));
-      /* 오늘 쓴 것이 아니면 첫 줄 옆에 쓴 날짜를 알립니다 */
-      if (i === 0 && !found.isToday) { row.appendChild(el('span', 'w-item-side w-item-time', S.dateText(found.date))); }
-      list.appendChild(row);
-    }
-    box.appendChild(list);
-  }
-
-  /* ---------- 숙제와 준비물 ---------- */
-  function renderHomework(box, ctx) {
+  /* ---------- 카드: 알림장, 숙제, 준비물을 한 줄씩 나눠 모두 보여 줍니다 ---------- */
+  function render(box, ctx) {
     var found = pick();
     var now = new Date();
-    var today = S.toYmd(now);
-    var homework = found ? S.lines(found.entry.homework) : [];
-    var supplies = found ? S.lines(found.entry.supplies) : [];
-    var rows = [];
-    var groups, list, g, i, row, label;
+    var big = ctx.size === 'L';
+    var late = now.getHours() * 60 + now.getMinutes() >= S.minutes(afterSchool());
+    var groups, give, list, g, i, row, texts, content, shown, label;
 
-    if (!homework.length && !supplies.length) { return message(box, '카드를 눌러 숙제와 준비물을 써 주세요'); }
+    if (!found) { return message(box, '카드를 눌러 알림장, 숙제, 준비물을 써 주세요'); }
 
-    label = S.suppliesLabel(found.date, today, CDB.sources.holidayList());
-    groups = [{ items: homework, side: '숙제' }, { items: supplies, side: label }];
-    /* 하교 시각이 지나면 준비물을 앞에 */
-    if (now.getHours() * 60 + now.getMinutes() >= S.minutes(afterSchool())) { groups.reverse(); }
+    label = S.suppliesLabel(found.date, S.toYmd(now), CDB.sources.holidayList());
+    groups = [
+      { name: '알림장', items: S.lines(found.entry.notice) },
+      { name: '숙제', items: S.lines(found.entry.homework) },
+      { name: '준비물', when: label === '준비물' ? '' : label.replace(' 준비물', ''), items: S.lines(found.entry.supplies) }
+    ];
+    /* 오늘 쓴 것이 아니면 쓴 날짜를 알립니다 */
+    if (!found.isToday) { groups[0].when = S.dateText(found.date); }
+    give = S.shareLines([groups[0].items.length, groups[1].items.length, groups[2].items.length], 9);
 
+    list = el('div', 'nt-list');
     for (g = 0; g < groups.length; g++) {
-      for (i = 0; i < groups[g].items.length; i++) { rows.push({ text: groups[g].items[i], side: groups[g].side }); }
-    }
-    rows = fit(rows, room(ctx.size));
+      texts = groups[g].items;
+      /* 하교 시각이 지나면 챙겨 올 준비물을 강조합니다 */
+      row = el('div', 'nt-row nt-row-' + g + (late && g === 2 && texts.length ? ' nt-row-on' : ''));
+      content = el('div', 'nt-label', groups[g].name);
+      if (groups[g].when) { content.appendChild(el('div', 'nt-when', groups[g].when)); }
+      row.appendChild(content);
 
-    list = el('div', 'w-list');
-    for (i = 0; i < rows.length; i++) {
-      row = el('div', 'w-item');
-      if (!rows[i].more) { row.appendChild(el('span', 'w-check w-accent')); }
-      row.appendChild(el('span', 'w-item-text', rows[i].text));
-      if (rows[i].side) { row.appendChild(el('span', 'w-item-side w-accent', rows[i].side)); }
+      content = el('div', 'nt-text');
+      if (!texts.length) {
+        content.className += ' nt-none';
+        content.appendChild(document.createTextNode('없음'));
+      } else if (big) {
+        shown = texts.length > give[g] ? give[g] - 1 : texts.length;
+        for (i = 0; i < shown; i++) { content.appendChild(el('div', 'nt-line', '· ' + texts[i])); }
+        if (shown < texts.length) { content.appendChild(el('div', 'nt-line nt-none', '외 ' + (texts.length - shown) + '가지')); }
+      } else {
+        /* 작은 칸에서는 한 줄로 이어 쓰고, 길면 글자를 줄여 두 줄까지 보입니다 */
+        content.appendChild(el('div', 'nt-join' + (texts.join(' · ').length > 20 ? ' nt-join-long' : ''), texts.join(' · ')));
+      }
+      row.appendChild(content);
       list.appendChild(row);
     }
     box.appendChild(list);
   }
 
-  /* ---------- 입력 화면 (두 위젯이 함께 씀) ---------- */
+  /* ---------- 입력 화면 ---------- */
   function edit() {
     var F = CDB.form;
     var notes = load();
@@ -141,7 +120,7 @@
 
         F.heading(body, '하교 시각');
         time = F.input(afterSchool(), '14:30', 'fm-in-time');
-        F.row(body, '하교 시각', time, '이 시각부터 준비물을 숙제보다 앞에 보여 줍니다.');
+        F.row(body, '하교 시각', time, '이 시각부터 준비물 줄을 강조해 보여 줍니다.');
       },
       save: function () {
         var settings = CDB.board.getSettings();
@@ -263,16 +242,9 @@
   }
 
   CDB.registerWidget({
-    id: 'notice', name: '알림장', icon: '📝', color: 'rose', number: 22, bundle: '알림', size: 'M',
-    refresh: 300,
-    render: renderNotice,
-    edit: edit
-  });
-
-  CDB.registerWidget({
-    id: 'homework', name: '숙제와 준비물', icon: '🎒', color: 'mint', number: 23, bundle: '알림', size: 'M',
-    refresh: 300,
-    render: renderHomework,
+    id: 'notice', name: '알림장 · 숙제 · 준비물', icon: '📝', color: 'rose', number: 22, bundle: '알림', size: 'M',
+    refresh: 60,
+    render: render,
     edit: edit
   });
 })();

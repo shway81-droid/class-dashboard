@@ -397,6 +397,16 @@
       [[2], [3], '20261228', [3], '월요일 준비물', '내일 준비물']);
   });
 
+  test('알림장 카드: 줄을 묶음마다 하나는 주고 남는 줄을 고르게 나눈다', function () {
+    same([S.shareLines([1, 0, 2], 9), S.shareLines([10, 1, 10], 9), S.shareLines([5, 5, 5], 9)], [[1, 1, 2], [4, 1, 4], [3, 3, 3]]);
+  });
+
+  test('알림장 카드: 예전 숙제 카드는 알림장이 있으면 빼고, 없으면 그 자리를 알림장으로 바꾼다', function () {
+    same([CDB.mergeNoteCards([{ uid: 'w1', id: 'notice', size: 'M' }, { uid: 'w2', id: 'homework', size: 'M' }, { uid: 'w3', id: 'duty', size: 'S' }]),
+      CDB.mergeNoteCards([{ uid: 'w2', id: 'homework', size: 'L' }, { uid: 'w3', id: 'duty', size: 'S' }])],
+      [[{ uid: 'w1', id: 'notice', size: 'M' }, { uid: 'w3', id: 'duty', size: 'S' }], [{ uid: 'w2', id: 'notice', size: 'L' }, { uid: 'w3', id: 'duty', size: 'S' }]]);
+  });
+
   test('어두운 화면: 16:30부터 자정을 넘겨 07:30 전까지, 끄면 언제나 아님', function () {
     var a = S.minutes('16:30');
     var b = S.minutes('07:30');
