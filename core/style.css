@@ -32,11 +32,20 @@ button { font-family: inherit; color: inherit; }
 
 /* 탭 */
 #topbar { position: absolute; left: 0; right: 0; top: 0; height: 3.4rem; padding: 0.55rem 7.5rem 0 0.8rem; white-space: nowrap; overflow: hidden; text-align: center; }
-#tabs { display: inline-block; }
+/* 쪽이 많아 자리가 모자라면 탭마다 고르게 줄이고 글자 끝을 '…'로 줄입니다 */
+#tabs { display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; }
+#tabs .tab { -webkit-box-flex: 0; -webkit-flex: 0 1 auto; flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tab { display: inline-block; height: 2.4rem; padding: 0 1rem; margin: 0 0.25rem; border: 0.14rem solid #27324d; border-radius: 0.8rem; background: #fff; color: #27324d; font-size: 1.15rem; line-height: 2.1rem; vertical-align: top; box-shadow: 0 0.15rem 0 rgba(39, 50, 77, 0.25); }
 .tab-on { background: #27324d; color: #fff; }
 .tab-icon { margin-right: 0.4rem; }
 #btnEdit { position: absolute; right: 0.8rem; top: 0.55rem; margin: 0; }
+/* 전체화면 단추: 되는 브라우저에서만 보이고, 그때는 탭 자리를 그만큼 비켜 줍니다 (core/fullscreen.js) */
+#btnFull { display: none; position: absolute; right: 8.7rem; top: 0.55rem; margin: 0; }
+#btnFull svg { width: 0.95rem; height: 0.95rem; vertical-align: -0.1rem; }
+.has-full #btnFull { display: block; }
+.has-full #topbar { padding-right: 17rem; }
+.has-full #warn { right: 17.4rem; }
 #warn { display: none; position: absolute; right: 8rem; top: 0.9rem; font-size: 0.85rem; font-weight: 700; color: #b3261e; background: #fff; padding: 0.15rem 0.6rem; border-radius: 0.6rem; }
 
 /* 머리띠: 왼쪽 시계, 오른쪽 날씨 */
