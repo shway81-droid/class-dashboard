@@ -92,6 +92,13 @@
     return pad(Math.floor(min / 60)) + ':' + pad(min % 60);
   }
 
+  /* 어두운 화면 시간인지. 시작이 끝보다 늦으면(16:30 ~ 07:30) 자정을 넘긴 것으로 봅니다.
+     시각을 읽지 못했거나(끔) 시작과 끝이 같으면 아닌 것으로 봅니다 */
+  function isNight(nowMin, start, end) {
+    if (start < 0 || end < 0 || start === end) { return false; }
+    return start < end ? nowMin >= start && nowMin < end : nowMin >= start || nowMin < end;
+  }
+
   /* 초등 40분 수업의 흔한 일과. 학교마다 달라 선생님이 고칩니다 */
   var DEFAULT_PERIODS = [
     { start: '09:00', end: '09:40' }, { start: '09:50', end: '10:30' }, { start: '10:40', end: '11:20' },
@@ -280,6 +287,7 @@
     mondayOf: mondayOf,
     minutes: minutes,
     clock: clock,
+    isNight: isNight,
     subjectsFor: subjectsFor,
     currentPeriod: currentPeriod,
     dutyFor: dutyFor,

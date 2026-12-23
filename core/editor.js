@@ -61,6 +61,13 @@
       /* 잠금 화면이 닫히면서 자동 넘김을 다시 켜므로, 구성 화면이 떠 있는 동안은 다시 멈춥니다 */
       return CDB.lock.change(function () { CDB.board.pause(true); draw('편집 잠금 숫자를 바꿨습니다.'); });
     }
+    if (action === 'nightStart' || action === 'nightEnd') {
+      settings = CDB.board.getSettings();
+      settings[action] = arg === 'off' ? '' : arg;
+      CDB.board.saveSettings(settings);
+      return draw();
+    }
+    if (action === 'nightPreview') { close(); return CDB.night.preview(); }
     if (action === 'toggle') {
       return apply(CDB.toggleWidget(CDB.widgets, arg, items));
     }
@@ -223,6 +230,9 @@
   function drawSettings(panel) {
     var choices = [[0, '끔'], [10, '10초'], [20, '20초'], [30, '30초'], [60, '1분']];
     var lights = [['auto', '자동'], ['go', '초록'], ['care', '노랑'], ['stop', '빨강']];
+    var starts = ['', '15:00', '15:30', '16:00', '16:30', '17:00', '18:00'];
+    var ends = ['06:30', '07:00', '07:30', '08:00', '08:30'];
+    var night = CDB.night.times();
     var settings = CDB.board.getSettings();
     var now = settings.flipSeconds;
     var over = settings.signalOverride;
@@ -246,6 +256,28 @@
     }
     row.appendChild(group);
     panel.appendChild(row);
+
+    row = el('div', 'ed-row');
+    group = el('span', 'ed-group');
+    row.appendChild(el('span', 'ed-name', '하교 뒤 어둡게'));
+    for (i = 0; i < starts.length; i++) {
+      group.appendChild(button(starts[i] || '끔', night.start === starts[i] ? 'btn btn-on' : 'btn', 'nightStart', starts[i] || 'off'));
+    }
+    group.appendChild(button('미리 보기', 'btn', 'nightPreview'));
+    row.appendChild(group);
+    panel.appendChild(row);
+
+    if (night.start) {
+      row = el('div', 'ed-row');
+      group = el('span', 'ed-group');
+      row.appendChild(el('span', 'ed-name', '아침에 밝게'));
+      for (i = 0; i < ends.length; i++) {
+        group.appendChild(button(ends[i], night.end === ends[i] ? 'btn btn-on' : 'btn', 'nightEnd', ends[i]));
+      }
+      row.appendChild(group);
+      panel.appendChild(row);
+      panel.appendChild(el('p', 'ed-note', '그 사이에는 검은 바탕에 시계만 보입니다. 화면을 누르면 다시 보이고, 1분 동안 만지지 않으면 다시 어두워집니다.'));
+    }
 
     row = el('div', 'ed-row');
     row.appendChild(el('span', 'ed-name', '그 밖에'));

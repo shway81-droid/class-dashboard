@@ -294,3 +294,9 @@ button { font-family: inherit; color: inherit; }
 .su-tip b { display: block; font-size: 1.15rem; }
 .su-foot { border-top: 0.08rem dashed #c3c9d4; padding-top: 1rem; max-width: 46rem; }
 .su-foot .btn { height: 2.8rem; font-size: 1.15rem; min-width: 7rem; }
+
+/* ---------- 하교 뒤 어두운 화면 ---------- */
+.night { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; z-index: 9; }
+.night-clock { position: absolute; color: #6f7785; white-space: nowrap; font-family: "Jua", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+.night-date { font-size: 1.6rem; }
+.night-time { font-size: 5rem; line-height: 1.1; }

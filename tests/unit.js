@@ -342,6 +342,13 @@
     same([S.displayName(ROSTER, 1), S.displayName(ROSTER, 3), S.displayName(hidden, 1), S.displayName(hidden, 4), S.displayName(ROSTER, 9)], ['가', '3번', '1번', '4번', '9번']);
   });
 
+  test('어두운 화면: 16:30부터 자정을 넘겨 07:30 전까지, 끄면 언제나 아님', function () {
+    var a = S.minutes('16:30');
+    var b = S.minutes('07:30');
+    same([S.isNight(a - 1, a, b), S.isNight(a, a, b), S.isNight(0, a, b), S.isNight(b - 1, a, b), S.isNight(b, a, b), S.isNight(a, S.minutes(''), b), S.isNight(600, 540, 660), S.isNight(660, 540, 660), S.isNight(a, a, a)],
+      [false, true, true, true, false, false, true, false, false]);
+  });
+
   /* ---------- 꾸러미와 켜고 끄기 ---------- */
   var W = {
     clock: { id: 'clock', bundle: '아침', size: 'S' }, meal: { id: 'meal', bundle: '아침', size: 'M' }, dust: { id: 'dust', bundle: '아침', size: 'S', optional: true },

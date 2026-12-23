@@ -22,6 +22,8 @@
       }, false);
     }
 
+    CDB.night.start();
+
     /* 한 번도 설정하지 않은 기기에서는 처음 설정을 엽니다 */
     CDB.setup.openIfFirstRun();
 
