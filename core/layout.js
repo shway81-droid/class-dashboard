@@ -67,4 +67,49 @@
     for (i = 0; i < pages.length; i++) { pages[i] = pages[i].placed; }
     return pages;
   };
+
+  /* ---------- 꾸러미와 켜고 끄기 (순수 계산) ---------- */
+  function nextUid(items) {
+    var max = 0;
+    var i, n;
+    for (i = 0; i < items.length; i++) {
+      n = parseInt(String(items[i].uid).replace(/\D/g, ''), 10);
+      if (n > max) { max = n; }
+    }
+    return 'w' + (max + 1);
+  }
+
+  /* 고른 꾸러미로 구성을 만듭니다.
+     이미 놓인 위젯은 크기, 순서, 제목을 그대로 두고, 고르지 않은 꾸러미의 것은 빼고, 빠진 것은 뒤에 더합니다.
+     optional인 위젯은 저절로 더하지 않습니다(이미 놓여 있으면 그대로 둡니다). */
+  CDB.layoutForBundles = function (widgets, order, selected, current) {
+    var on = {};
+    var have = {};
+    var out = [];
+    var i, def;
+    for (i = 0; i < selected.length; i++) { on[selected[i]] = true; }
+    for (i = 0; current && i < current.length; i++) {
+      def = widgets[current[i].id];
+      if (def && on[def.bundle]) { out.push(current[i]); have[current[i].id] = true; }
+    }
+    for (i = 0; i < order.length; i++) {
+      def = widgets[order[i]];
+      if (on[def.bundle] && !def.optional && !have[def.id]) {
+        out.push({ uid: nextUid(out.concat(current || [])), id: def.id, size: def.size });
+      }
+    }
+    return out;
+  };
+
+  /* 위젯 하나를 켜거나 끕니다. 켜져 있으면 그 위젯을 모두 빼고, 꺼져 있으면 맨 뒤에 하나 더합니다 */
+  CDB.toggleWidget = function (widgets, id, current) {
+    var out = [];
+    var found = false;
+    var i;
+    for (i = 0; i < current.length; i++) {
+      if (current[i].id === id) { found = true; } else { out.push(current[i]); }
+    }
+    if (!found) { out.push({ uid: nextUid(current), id: id, size: widgets[id].size }); }
+    return out;
+  };
 })();

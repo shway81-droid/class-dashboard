@@ -15,6 +15,16 @@
       CDB.lock.ask(function () { CDB.editor.open(); });
     };
 
+    /* 꺼 두었던 화면이 다시 켜지면 그날 내용으로 바로 다시 그리고, 오래된 값은 새로 받습니다 */
+    if (document.addEventListener) {
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) { CDB.data.retryNow(); }
+      }, false);
+    }
+
+    /* 한 번도 설정하지 않은 기기에서는 처음 설정을 엽니다 */
+    CDB.setup.openIfFirstRun();
+
     if (!CDB.store.persistent) {
       document.getElementById('warn').style.display = 'inline';
     }

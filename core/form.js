@@ -11,15 +11,16 @@
     if (overlay && overlay.parentNode) { overlay.parentNode.removeChild(overlay); }
     overlay = null;
     /* 꾸미기 화면 위에서 열렸으면 쪽 넘김은 계속 멈춰 둡니다 */
-    if (!(CDB.editor && CDB.editor.isOpen())) { CDB.board.pause(false); }
+    if (!(CDB.editor && CDB.editor.isOpen()) && !(CDB.setup && CDB.setup.isOpen())) { CDB.board.pause(false); }
   }
 
   function afterSave() {
     CDB.board.render();
     if (CDB.editor && CDB.editor.isOpen()) { CDB.editor.redraw(); }
+    if (CDB.setup && CDB.setup.isOpen()) { CDB.setup.redraw(); }
   }
 
-  /* opts: { title, note, build(body), save() → 잘못된 점이 있으면 그 안내 글, wide } */
+  /* opts: { title, note, build(body), save() → 잘못된 점이 있으면 그 안내 글, noSave: 저장 버튼 없는 화면 } */
   function open(opts) {
     var panel, head, body, warn, b;
     if (overlay) { close(); }
@@ -49,7 +50,7 @@
       close();
       afterSave();
     };
-    head.appendChild(b);
+    if (!opts.noSave) { head.appendChild(b); }
     panel.appendChild(head);
 
     warn = el('p', 'ed-note ed-note-warn');

@@ -13,6 +13,7 @@
     require('../core/layout.js');
     require('../core/rules.js');
     require('../core/school-rules.js');
+    require('../core/backup.js');
   }
 
   var CDB = root.CDB;
@@ -339,6 +340,53 @@
   test('이름 표시: 이름이 없거나 번호로 보이기를 켜면 번호만 나온다', function () {
     var hidden = { showNumbers: true, students: ROSTER.students };
     same([S.displayName(ROSTER, 1), S.displayName(ROSTER, 3), S.displayName(hidden, 1), S.displayName(hidden, 4), S.displayName(ROSTER, 9)], ['가', '3번', '1번', '4번', '9번']);
+  });
+
+  /* ---------- 꾸러미와 켜고 끄기 ---------- */
+  var W = {
+    clock: { id: 'clock', bundle: '아침', size: 'S' }, meal: { id: 'meal', bundle: '아침', size: 'M' }, dust: { id: 'dust', bundle: '아침', size: 'S', optional: true },
+    notice: { id: 'notice', bundle: '알림', size: 'M' }, duty: { id: 'duty', bundle: '운영', size: 'S' }
+  };
+  var ORDER = ['clock', 'meal', 'dust', 'notice', 'duty'];
+  function ids(list) { var o = []; var i; for (i = 0; i < list.length; i++) { o.push(list[i].id); } return o.join(','); }
+
+  test('꾸러미: 고른 꾸러미의 위젯만 놓고, 꾸미기에서만 넣는 위젯은 저절로 넣지 않는다', function () {
+    same([ids(CDB.layoutForBundles(W, ORDER, ['아침', '운영'], [])), ids(CDB.layoutForBundles(W, ORDER, [], [])), ids(CDB.layoutForBundles(W, ORDER, ['아침', '알림', '운영'], null))],
+      ['clock,meal,duty', '', 'clock,meal,notice,duty']);
+  });
+
+  test('꾸러미: 이미 놓인 위젯은 순서, 크기, 제목을 그대로 두고 빠진 것만 뒤에 더한다', function () {
+    var now = [{ uid: 'w7', id: 'duty', size: 'M', title: '청소 당번' }, { uid: 'w2', id: 'meal', size: 'L' }, { uid: 'w3', id: 'notice', size: 'M' }, { uid: 'w9', id: 'dust', size: 'S' }];
+    var out = CDB.layoutForBundles(W, ORDER, ['아침', '운영'], now);
+    same([ids(out), out[0].title, out[1].size, out[3].uid], ['duty,meal,dust,clock', '청소 당번', 'L', 'w10']);
+  });
+
+  test('켜고 끄기: 꺼진 위젯은 맨 뒤에 새 번호로 더하고, 켜진 위젯은 모두 뺀다', function () {
+    var now = [{ uid: 'w1', id: 'clock', size: 'S' }, { uid: 'w4', id: 'duty', size: 'S' }, { uid: 'w5', id: 'duty', size: 'S' }];
+    var on = CDB.toggleWidget(W, 'meal', now);
+    same([ids(on), on[3].uid, on[3].size, ids(CDB.toggleWidget(W, 'duty', now)), now.length], ['clock,duty,duty,meal', 'w6', 'M', 'clock', 3]);
+  });
+
+  /* ---------- 설정 내보내기와 가져오기 ---------- */
+  test('내보내기: 허용된 설정만 담고 잠금 숫자와 받아 둔 급식·날씨는 뺀다', function () {
+    var text = CDB.backup.pack({ school: { name: '가' }, pin: '1234', 'cache.meal': { v: 1 }, 'duty.w7': { per: 2 }, roster: { students: [] }, motto: null, check: 1 }, '20261223');
+    var obj = JSON.parse(text);
+    var names = [];
+    var k;
+    for (k in obj.data) { if (obj.data.hasOwnProperty(k)) { names.push(k); } }
+    same([obj.app, obj.savedAt, names.sort()], ['class-dashboard', '20261223', ['duty.w7', 'roster', 'school']]);
+  });
+
+  test('가져오기: 내보낸 글을 그대로 되돌리고, 끼워 넣은 다른 이름은 버린다', function () {
+    var data = { school: { name: '가', code: '1' }, timetable: { days: { 1: ['국어'] } }, 'duty.w7': { per: 2, skips: [] } };
+    var back = CDB.backup.unpack(CDB.backup.pack(data, '20261223'));
+    var tampered = CDB.backup.unpack(JSON.stringify({ app: 'class-dashboard', version: 1, data: { pin: '0000', 'cache.meal': 1, motto: { text: '가' } } }));
+    same([back.ok, back.data, back.savedAt, tampered.data], [true, data, '20261223', { motto: { text: '가' } }]);
+  });
+
+  test('가져오기: 깨진 글, 다른 앱의 글, 더 새 버전의 글은 받지 않는다', function () {
+    same([CDB.backup.unpack('{깨진 글').ok, CDB.backup.unpack('').ok, CDB.backup.unpack('{"app":"other","data":{}}').ok, CDB.backup.unpack('{"app":"class-dashboard","version":99,"data":{}}').ok, CDB.backup.unpack('[1,2]').ok],
+      [false, false, false, false, false]);
   });
 
   /* ---------- 결과 ---------- */

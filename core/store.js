@@ -42,6 +42,24 @@
       }
     },
 
+    /* 저장된 이름 목록 ('cdb.' 뺀 이름) */
+    keys: function () {
+      var out = [];
+      var i, k, name;
+      try {
+        if (persistent) {
+          for (i = 0; i < window.localStorage.length; i++) {
+            k = window.localStorage.key(i);
+            if (k && k.indexOf(PREFIX) === 0) { out.push(k.substring(PREFIX.length)); }
+          }
+        }
+      } catch (e) { /* 읽지 못하면 메모리 것만 */ }
+      for (name in memory) {
+        if (memory.hasOwnProperty(name) && out.join('\n').split('\n').indexOf(name) < 0) { out.push(name); }
+      }
+      return out;
+    },
+
     remove: function (name) {
       try {
         if (persistent) { window.localStorage.removeItem(PREFIX + name); }

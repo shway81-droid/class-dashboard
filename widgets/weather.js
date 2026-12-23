@@ -48,7 +48,7 @@
       text = el('div', 'h-text');
       text.appendChild(el('b', '', info.text));
       if (w.max !== null && w.min !== null) { text.appendChild(el('div', '', '최고 ' + deg(w.max) + ' · 최저 ' + deg(w.min))); }
-      if (grade >= 0) { text.appendChild(el('div', '', '미세 ' + Math.round(w.pm10) + ' · 초미세 ' + Math.round(w.pm25) + ' 예보')); }
+      if (grade >= 0) { text.appendChild(el('div', '', '미세 ' + Math.round(w.pm10) + ' · 초미세 ' + Math.round(w.pm25))); }
       row.appendChild(text);
 
       hours = CDB.sources.nextHours(w, 4);
@@ -63,7 +63,7 @@
       /* 바깥놀이 신호등 한 줄 + 출처 표기 */
       sig = CDB.sources.signalNow(w);
       line = el('div', 'h-line');
-      tail = el('span', 'h-tail', (src.stale ? '마지막으로 받은 때 ' + CDB.sources.timeText(src.time) + ' · ' : '') + 'Open-Meteo');
+      tail = el('span', 'h-tail', (src.stale ? '마지막으로 받은 때 ' + CDB.sources.timeText(src.time) + ' · ' : '') + 'Open-Meteo 예보값');
       line.appendChild(tail);
       line.appendChild(el('b', '', '바깥놀이'));
       line.appendChild(el('span', 'h-light h-light-' + sig.level));
