@@ -88,7 +88,7 @@
     },
     {
       title: '시간표 넣기',
-      note: '요일과 교시로 된 표에 과목을 넣습니다. 교시가 시작하고 끝나는 시각도 학교 일과에 맞게 고쳐 주세요.',
+      note: '학년과 반을 넣고 자동을 켜면 나이스 시간표를 저절로 받아 옵니다. 직접 표에 넣어도 됩니다. 교시가 시작하고 끝나는 시각은 학교 일과에 맞게 고쳐 주세요.',
       needs: 'timetable',
       draw: function (body) {
         var tt = CDB.store.get('timetable', null);

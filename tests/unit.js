@@ -342,6 +342,61 @@
     same([S.displayName(ROSTER, 1), S.displayName(ROSTER, 3), S.displayName(hidden, 1), S.displayName(hidden, 4), S.displayName(ROSTER, 9)], ['가', '3번', '1번', '4번', '9번']);
   });
 
+  test('나이스 시간표: 날짜별 교시 순으로 묶고, 과목이 없는 행과 빈 교시를 다룬다', function () {
+    var rows = [
+      { ALL_TI_YMD: '20261221', PERIO: '2', ITRT_CNTNT: '과학' }, { ALL_TI_YMD: '20261221', PERIO: '1', ITRT_CNTNT: '국어' },
+      { ALL_TI_YMD: '20261222', PERIO: '3', ITRT_CNTNT: '수학' }, { ALL_TI_YMD: '20261225', PERIO: '1', ITRT_CNTNT: null }
+    ];
+    var map = S.neisTimetable(rows);
+    same([map, S.weekFromAuto(map, '20261221')[2], S.weekFromAuto(map, '20261221')[5]],
+      [{ '20261221': ['국어', '과학'], '20261222': ['', '', '수학'] }, ['', '', '수학'], []]);
+  });
+
+  test('시간표 자동: 받은 주는 나이스 것을, 통째로 빈 주와 끈 때는 직접 넣은 표를, 오늘만 바꾸기는 가장 먼저', function () {
+    var tt = { days: { 1: ['국어'], 2: ['수학'] }, auto: { on: true, grade: '5', classNm: '1' } };
+    var auto = { '20261221': ['과학', '도덕'] };
+    var off = { days: tt.days, auto: { on: false } };
+    var changed = { days: tt.days, auto: tt.auto, today: { date: '20261221', subjects: ['체육'] } };
+    same([S.subjectsFor(tt, '20261221', auto), S.subjectsFor(tt, '20261222', auto), S.subjectsFor(tt, '20261221', {}), S.subjectsFor(tt, '20261221', null), S.subjectsFor(off, '20261221', auto), S.subjectsFor(changed, '20261221', auto)],
+      [{ subjects: ['과학', '도덕'], changed: false, auto: true }, { subjects: [], changed: false, auto: true }, { subjects: ['국어'], changed: false, auto: false },
+        { subjects: ['국어'], changed: false, auto: false }, { subjects: ['국어'], changed: false, auto: false }, { subjects: ['체육'], changed: true, auto: false }]);
+  });
+
+  test('학사일정: 쉬는 평일만 고르고, D-day에는 우리 학년 행사와 방학 첫날만 가까운 순으로', function () {
+    var raw = [
+      { AA_YMD: '20261225', EVENT_NM: '성탄절', SBTR_DD_SC_NM: '공휴일', FIV_GRADE_EVENT_YN: 'Y', SIX_GRADE_EVENT_YN: 'Y' },
+      { AA_YMD: '20261226', EVENT_NM: '토요휴업일', SBTR_DD_SC_NM: '휴업일', FIV_GRADE_EVENT_YN: 'Y' },
+      { AA_YMD: '20270108', EVENT_NM: '졸업식', SBTR_DD_SC_NM: '해당없음', ONE_GRADE_EVENT_YN: 'N', TW_GRADE_EVENT_YN: 'N', THREE_GRADE_EVENT_YN: 'N', FR_GRADE_EVENT_YN: 'N', FIV_GRADE_EVENT_YN: 'N', SIX_GRADE_EVENT_YN: 'Y' },
+      { AA_YMD: '20270112', EVENT_NM: '겨울방학', SBTR_DD_SC_NM: '휴업일' }, { AA_YMD: '20270111', EVENT_NM: '겨울방학', SBTR_DD_SC_NM: '휴업일' },
+      { AA_YMD: '20270106', EVENT_NM: ' 학예회 ', SBTR_DD_SC_NM: '해당없음' }, { AA_YMD: '20270107', EVENT_NM: '학예회', SBTR_DD_SC_NM: '해당없음' }
+    ];
+    var rows = [];
+    var i;
+    for (i = 0; i < raw.length; i++) { rows.push(S.scheduleRow(raw[i])); }
+    same([rows[2], S.holidaysOf(rows), S.scheduleEvents(rows, '20261223', '5'), S.scheduleEvents(rows, '20261223', '6').length, S.scheduleEvents(rows, '20270111', '5')],
+      [{ d: '20270108', n: '졸업식', k: 'event', g: '6' }, { '20261225': '성탄절', '20270111': '겨울방학', '20270112': '겨울방학' },
+        [{ name: '학예회', date: '2027-01-06', auto: true }, { name: '겨울방학', date: '2027-01-11', auto: true }], 3, []]);
+  });
+
+  test('D-day 합치기: 직접 넣은 것을 앞에 두고, 숨긴 이름과 이름이 같은 자동 일정은 뺀다', function () {
+    same(S.mergeDday([{ name: '겨울방학', date: '2027-01-09' }], [{ name: '겨울방학', date: '2027-01-11' }, { name: '학예회', date: '2027-01-06' }, { name: '졸업식', date: '2027-01-08' }], { '졸업식': true }),
+      [{ name: '겨울방학', date: '2027-01-09' }, { name: '학예회', date: '2027-01-06' }]);
+  });
+
+  test('미리 넣은 알림장: 정한 시각 전에는 전날 것, 뒤에는 그날 것. 전날 것이 없거나 직접 쓴 것은 바로', function () {
+    var notes = { '20261221': { notice: '월' }, '20261222': { notice: '화', pre: true }, '20261223': { notice: '수' } };
+    same([S.notesAt(notes, '20261222', 779, 780).date, S.notesAt(notes, '20261222', 780, 780).date, S.notesAt(notes, '20261223', 500, 780).date,
+      S.notesAt({ '20261222': { notice: '화', pre: true } }, '20261222', 500, 780).date, S.notesAt({}, '20261222', 500, 780)],
+      ['20261221', '20261222', '20261223', '20261222', null]);
+  });
+
+  test('쉬는 날: 학사일정의 공휴일을 건너뛰어 당번을 미루고 준비물 요일을 부른다', function () {
+    var cfg = { per: 1, cycle: 'day', anchor: '20261223', first: 1, skips: ['20261225'] };
+    same([S.dutyFor(cfg, 10, '20261224').numbers, S.dutyFor(cfg, 10, '20261225').numbers, S.dutyFor(cfg, 10, '20261225').date, S.dutyFor(cfg, 10, '20261228').numbers,
+      S.suppliesLabel('20261224', '20261224', ['20261225']), S.suppliesLabel('20261224', '20261224')],
+      [[2], [3], '20261228', [3], '월요일 준비물', '내일 준비물']);
+  });
+
   test('어두운 화면: 16:30부터 자정을 넘겨 07:30 전까지, 끄면 언제나 아님', function () {
     var a = S.minutes('16:30');
     var b = S.minutes('07:30');

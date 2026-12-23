@@ -1,4 +1,5 @@
 /* D-day (조사 9번), 급훈 (조사 44번), 생일 (조사 85번): 한 번 넣어 두면 손댈 일이 거의 없는 세 위젯입니다.
+   D-day는 학사일정(나이스)의 행사와 방학을 저절로 더합니다(설정 ddayAuto가 false면 끔, ddayHide: { 이름: true }는 숨긴 것).
    저장 모양: cdb.dday = [{ name, date: "2026-12-31" }], cdb.motto = { text, sub }
    생일은 우리 반 명단(cdb.roster)에서 읽습니다. 월과 일만 쓰고, 학생별로 표시를 끌 수 있습니다. */
 (function () {
@@ -14,8 +15,12 @@
   }
 
   /* ---------- D-day ---------- */
+  function autoEvents() {
+    return CDB.board.getSettings().ddayAuto === false ? [] : CDB.sources.scheduleEvents();
+  }
+
   function renderDday(box, ctx) {
-    var list = S.ddayList(CDB.store.get('dday', []), S.toYmd(new Date()));
+    var list = S.ddayList(S.mergeDday(CDB.store.get('dday', []), autoEvents(), CDB.board.getSettings().ddayHide), S.toYmd(new Date()));
     var wrap, rows, i, row, max;
 
     if (!list.length) { return message(box, '카드를 눌러 기다리는 날을 넣어 주세요'); }
@@ -44,8 +49,12 @@
   function editDday() {
     var F = CDB.form;
     var saved = CDB.store.get('dday', []);
+    var settings = CDB.board.getSettings();
+    var hide = settings.ddayHide || {};
+    var events = CDB.sources.scheduleEvents();
+    var shows = []; /* [{ name, box }] */
     var rows = [];
-    var table;
+    var table, autoOn;
 
     function addRow(ev) {
       var tr = el('div', 'fm-tr');
@@ -66,9 +75,23 @@
 
     F.open({
       title: 'D-day',
-      note: '방학, 체험학습, 졸업처럼 기다리는 날을 넣습니다. 가장 가까운 날부터 보여 주고, 지난 날은 저절로 사라집니다.',
+      note: '방학, 체험학습처럼 기다리는 날입니다. 가장 가까운 날부터 보여 주고, 지난 날은 저절로 사라집니다.',
       build: function (body) {
-        var i;
+        var i, c;
+
+        F.heading(body, '학사일정에서 자동으로', '나이스에 등록된 우리 학교 행사와 방학을 저절로 보여 줍니다. 보이지 않게 할 것은 표시를 끕니다.');
+        autoOn = F.check(settings.ddayAuto !== false, '학사일정을 D-day에 보여 주기');
+        body.appendChild(autoOn);
+        if (!CDB.sources.getSchool()) { body.appendChild(el('p', 'ed-note ed-note-warn', '먼저 꾸미기에서 우리 학교를 골라 주세요.')); }
+        else if (!events.length) { body.appendChild(el('p', 'ed-note', '다가오는 학사일정이 아직 없습니다. 받는 중이면 잠시 뒤에 다시 열어 주세요.')); }
+        for (i = 0; i < events.length && i < 12; i++) {
+          c = F.check(!hide[events[i].name], events[i].name + ' · ' + S.dateText(S.dateKey(events[i].date), true));
+          shows.push({ name: events[i].name, box: c.box });
+          body.appendChild(c);
+        }
+        if (!CDB.sources.getClass() && events.length) { body.appendChild(el('p', 'ed-note', '시간표에서 학년과 반을 넣으면 우리 학년 행사만 보입니다.')); }
+
+        F.heading(body, '직접 넣기');
         table = el('div', 'fm-table');
         body.appendChild(table);
         for (i = 0; i < saved.length; i++) { addRow(saved[i]); }
@@ -80,6 +103,9 @@
         var out = [];
         var today = S.toYmd(new Date());
         var i, name, date, key;
+        for (i = 0; i < shows.length; i++) {
+          if (shows[i].box.checked) { delete hide[shows[i].name]; } else { hide[shows[i].name] = true; }
+        }
         for (i = 0; i < rows.length; i++) {
           name = F.trim(rows[i].name.value);
           date = F.trim(rows[i].date.value);
@@ -91,6 +117,9 @@
           out.push({ name: name, date: key.substring(0, 4) + '-' + key.substring(4, 6) + '-' + key.substring(6, 8) });
         }
         CDB.store.set('dday', out);
+        settings.ddayAuto = !!autoOn.box.checked;
+        settings.ddayHide = hide;
+        CDB.board.saveSettings(settings);
       }
     });
   }

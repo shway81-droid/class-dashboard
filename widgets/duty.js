@@ -1,5 +1,5 @@
 /* 당번 순환 (조사 32~35번): 명단에서 정한 인원만큼 매일 또는 매주 자동으로 돌아갑니다.
-   주말은 건너뛰고, 공휴일과 휴업일은 '오늘은 쉬는 날'로 하루 미룹니다.
+   주말과, 학사일정(나이스)의 공휴일·휴업일은 저절로 건너뜁니다. 학사일정에 없는 날은 '오늘은 쉬는 날'로 하루 미룹니다.
    제목을 바꿀 수 있어 청소 당번, 급식 순서, 1인 1역으로도 쓰고, 같은 위젯을 여러 개 놓을 수 있습니다.
    놓인 위젯마다 따로 저장합니다(cdb.duty.<위젯 번호>): { per, cycle, anchor, first, skips } */
 (function () {
@@ -16,6 +16,11 @@
     return c;
   }
 
+  /* 직접 표시한 쉬는 날에 학사일정의 쉬는 날을 더한 설정 */
+  function withHolidays(cfg) {
+    return { per: cfg.per, cycle: cfg.cycle, anchor: cfg.anchor, first: cfg.first, skips: cfg.skips.concat(CDB.sources.holidayList()) };
+  }
+
   function message(box, text) {
     var wrap = el('div', 'w-center');
     wrap.appendChild(el('div', 'w-msg', text));
@@ -30,7 +35,7 @@
     var duty, wrap, row, i, name, numbered, sub;
 
     if (!count) { return message(box, '카드를 눌러 명단을 넣어 주세요'); }
-    duty = S.dutyFor(cfg, count, today);
+    duty = S.dutyFor(withHolidays(cfg), count, today);
 
     wrap = el('div', 'w-center');
     row = el('div', 'w-chips w-chips-' + (duty.numbers.length > 3 ? 'many' : 'few'));
@@ -57,14 +62,15 @@
     var count = roster.students.length;
     var today = S.toYmd(new Date());
     var skippedToday = false;
-    var current = count ? S.dutyFor(cfg, count, today) : null;
+    var holiday = CDB.sources.holidays()[today];
+    var current = count ? S.dutyFor(withHolidays(cfg), count, today) : null;
     var title, per, cycle, first, skip, i;
 
     for (i = 0; i < cfg.skips.length; i++) { if (cfg.skips[i] === today) { skippedToday = true; } }
 
     F.open({
       title: '당번',
-      note: '명단에서 정한 인원만큼 차례로 돌아갑니다. 주말은 저절로 건너뜁니다.',
+      note: '명단에서 정한 인원만큼 차례로 돌아갑니다. 주말, 공휴일, 방학은 학사일정을 보고 저절로 건너뜁니다.',
       build: function (body) {
         var line;
 
@@ -88,7 +94,8 @@
         F.row(body, '첫 당번 번호', first, current && !current.isToday ? '다음 등교일(' + S.dateText(current.date) + ') 당번이 몇 번부터인지 넣습니다.' : '오늘 당번이 몇 번부터인지 넣습니다. 그 뒤로는 차례대로 돌아갑니다.');
 
         F.heading(body, '쉬는 날');
-        skip = F.check(skippedToday, '오늘은 쉬는 날 (공휴일, 휴업일). 오늘 당번이 다음 등교일로 미뤄집니다.');
+        if (holiday) { body.appendChild(el('p', 'ed-note', '오늘은 학사일정의 쉬는 날(' + holiday + ')이라 이미 건너뛰고 있습니다.')); }
+        skip = F.check(skippedToday, '오늘은 쉬는 날 (학사일정에 없는 재량휴업 등). 오늘 당번이 다음 등교일로 미뤄집니다.');
         body.appendChild(skip);
       },
       save: function () {
@@ -105,7 +112,7 @@
           per: parseInt(per.value, 10),
           cycle: cycle.value,
           /* 기준 날짜를 오늘(쉬는 날이면 다음 등교일)로 다시 잡습니다 */
-          anchor: S.schoolDayOnOrAfter(today, skips),
+          anchor: S.schoolDayOnOrAfter(today, skips.concat(CDB.sources.holidayList())),
           first: n >= 1 ? n : 1,
           skips: skips
         });

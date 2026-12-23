@@ -300,3 +300,10 @@ button { font-family: inherit; color: inherit; }
 .night-clock { position: absolute; color: #6f7785; white-space: nowrap; font-family: "Jua", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
 .night-date { font-size: 1.6rem; }
 .night-time { font-size: 5rem; line-height: 1.1; }
+
+/* ---------- 알림장 일주일 치 ---------- */
+.fm-tr-top .fm-td { vertical-align: top; white-space: normal; }
+.fm-td-wday { width: 12%; font-size: 1.05rem; margin-right: 0; }
+.fm-td-note { width: 28%; margin-right: 1%; }
+.fm-td-note .fm-area { margin-bottom: 0; font-size: 0.98rem; }
+.fm-hint-small { font-size: 0.85rem; font-weight: 600; color: #5a6478; line-height: 1.3; }

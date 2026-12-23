@@ -108,20 +108,116 @@
 
   /* 그날의 과목 목록. '오늘만 바꾸기'가 그 날짜 것이면 그것을, 아니면 요일 시간표를 씁니다.
      끝의 빈 교시는 잘라 냅니다. 돌려주는 것: { subjects: [...], changed: 오늘만 바꾼 것인지 } */
-  function subjectsFor(tt, ymd) {
+  function hasKeys(obj) {
+    var k;
+    for (k in obj) { if (obj.hasOwnProperty(k)) { return true; } }
+    return false;
+  }
+
+  /* 나이스에서 받은 한 주 { 날짜: [과목] } → 매주 시간표 모양 { 1: [...], ..., 5: [...] } */
+  function weekFromAuto(auto, monday) {
+    var days = {};
+    var i;
+    for (i = 0; i < 5; i++) { days[i + 1] = (auto && auto[addDays(monday, i)]) || []; }
+    return days;
+  }
+
+  function subjectsFor(tt, ymd, auto) {
     var w = weekday(ymd);
     var list = [];
     var changed = false;
+    var fromAuto = false;
     var src, i;
     if (tt && tt.today && tt.today.date === ymd && tt.today.subjects) {
       src = tt.today.subjects;
       changed = true;
+    } else if (tt && tt.auto && tt.auto.on && hasKeys(auto)) {
+      /* 나이스에서 받은 이번 주 시간표. 그 주에 오늘 것만 없으면 수업이 없는 날입니다.
+         한 주가 통째로 비었으면(아직 등록 전이거나 받지 못함) 아래의 직접 넣은 시간표를 씁니다 */
+      src = auto[ymd] || [];
+      fromAuto = true;
     } else {
       src = (tt && tt.days && tt.days[w]) || [];
     }
     for (i = 0; i < src.length; i++) { list.push(String(src[i] || '').replace(/^\s+|\s+$/g, '')); }
     while (list.length && !list[list.length - 1]) { list.pop(); }
-    return { subjects: list, changed: changed };
+    return auto === undefined ? { subjects: list, changed: changed } : { subjects: list, changed: changed, auto: fromAuto };
+  }
+
+  /* 나이스 초등 시간표 행들 → { "20261221": ['과학', '과학', '도덕', ...] } (교시 순, 빈 교시는 '') */
+  function neisTimetable(rows) {
+    var out = {};
+    var i, r, p, k;
+    for (i = 0; rows && i < rows.length; i++) {
+      r = rows[i];
+      p = parseInt(r.PERIO, 10);
+      if (!r.ALL_TI_YMD || !(p >= 1) || !r.ITRT_CNTNT) { continue; }
+      if (!out[r.ALL_TI_YMD]) { out[r.ALL_TI_YMD] = []; }
+      out[r.ALL_TI_YMD][p - 1] = String(r.ITRT_CNTNT);
+    }
+    for (k in out) {
+      if (out.hasOwnProperty(k)) { for (i = 0; i < out[k].length; i++) { if (!out[k][i]) { out[k][i] = ''; } } }
+    }
+    return out;
+  }
+
+  /* ---------- 학사일정 ---------- */
+  var GRADE_FIELDS = ['', 'ONE', 'TW', 'THREE', 'FR', 'FIV', 'SIX'];
+
+  /* 나이스 학사일정 한 행 → { d: 날짜, n: 이름, k: 'off'(공휴일·휴업일) | 'event', g: 해당 학년 글자 "123456" } */
+  function scheduleRow(r) {
+    var g = '';
+    var i;
+    for (i = 1; i <= 6; i++) { if (r[GRADE_FIELDS[i] + '_GRADE_EVENT_YN'] !== 'N') { g += i; } }
+    return {
+      d: String(r.AA_YMD),
+      n: String(r.EVENT_NM || '').replace(/^\s+|\s+$/g, ''),
+      k: r.SBTR_DD_SC_NM === '공휴일' || r.SBTR_DD_SC_NM === '휴업일' ? 'off' : 'event',
+      g: g
+    };
+  }
+
+  /* 쉬는 평일: { "20261225": "성탄절" }. 토·일은 어차피 건너뛰므로 넣지 않습니다 */
+  function holidaysOf(rows) {
+    var out = {};
+    var i, w;
+    for (i = 0; rows && i < rows.length; i++) {
+      if (rows[i].k !== 'off') { continue; }
+      w = weekday(rows[i].d);
+      if (w !== 0 && w !== 6) { out[rows[i].d] = rows[i].n; }
+    }
+    return out;
+  }
+
+  /* D-day로 보여 줄 학사일정: 우리 학년의 행사와 방학 시작일. 오늘 뒤의 것만.
+     방학은 날마다 한 줄씩 있으므로 첫날만 고르고, 이미 방학 중이면 뺍니다.
+     돌려주는 것: [{ name, date: "2027-01-08" }] */
+  function scheduleEvents(rows, today, grade) {
+    var out = [];
+    var first = {};
+    var firstEvent = {};
+    var started = {};
+    var i, r, name;
+    function dash(ymd) { return ymd.substring(0, 4) + '-' + ymd.substring(4, 6) + '-' + ymd.substring(6, 8); }
+    for (i = 0; rows && i < rows.length; i++) {
+      r = rows[i];
+      if (grade && r.g.indexOf(String(grade)) < 0) { continue; }
+      if (r.k === 'event') {
+        /* 여러 날 이어지는 행사는 다가오는 첫날만 */
+        if (r.d >= today && (!firstEvent[r.n] || r.d < firstEvent[r.n])) { firstEvent[r.n] = r.d; }
+      } else if (r.n.indexOf('방학') >= 0) {
+        if (r.d <= today) { started[r.n] = true; }
+        else if (!first[r.n] || r.d < first[r.n]) { first[r.n] = r.d; }
+      }
+    }
+    for (name in firstEvent) {
+      if (firstEvent.hasOwnProperty(name)) { out.push({ name: name, date: dash(firstEvent[name]), auto: true }); }
+    }
+    for (name in first) {
+      if (first.hasOwnProperty(name) && !started[name]) { out.push({ name: name, date: dash(first[name]), auto: true }); }
+    }
+    out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    return out;
   }
 
   /* 지금 교시. count는 오늘 교시 수, nowMin은 자정부터의 분.
@@ -184,9 +280,35 @@
     return { date: best, entry: notes[best], isToday: best === today };
   }
 
+  /* 미리 넣어 둔 알림장(pre)은 그날 정한 시각(switchMin, 분)부터 보입니다.
+     그 전에는 전날 알림장을 보여 주어, 아침에 '오늘 준비물'이 보이게 합니다. 전날 것이 없으면 바로 보입니다 */
+  function notesAt(notes, today, nowMin, switchMin) {
+    var found = notesFor(notes, today);
+    var prev;
+    if (found && found.isToday && found.entry && found.entry.pre && nowMin < switchMin) {
+      prev = notesFor(notes, addDays(today, -1));
+      if (prev) { return prev; }
+    }
+    return found;
+  }
+
+  /* D-day 목록 합치기: 직접 넣은 것 뒤에 학사일정에서 온 것을 더합니다.
+     숨긴 이름(hide: { 이름: true })과, 직접 넣은 것과 이름이 같은 것은 뺍니다 */
+  function mergeDday(manual, autoEvents, hide) {
+    var out = [];
+    var names = {};
+    var i;
+    for (i = 0; manual && i < manual.length; i++) { out.push(manual[i]); names[manual[i].name] = true; }
+    for (i = 0; autoEvents && i < autoEvents.length; i++) {
+      if ((hide && hide[autoEvents[i].name]) || names[autoEvents[i].name]) { continue; }
+      out.push(autoEvents[i]);
+    }
+    return out;
+  }
+
   /* 준비물 제목: 알림장을 쓴 날의 다음 등교일에 가져올 것이므로, 보는 날에 맞춰 부릅니다 */
-  function suppliesLabel(entryDate, today) {
-    var due = nextSchoolDay(entryDate);
+  function suppliesLabel(entryDate, today, skips) {
+    var due = nextSchoolDay(entryDate, skips);
     if (today === due) { return '오늘 준비물'; }
     if (today < due) { return (daysBetween(today, due) === 1 ? '내일' : DAY_NAMES[weekday(due)] + '요일') + ' 준비물'; }
     return '준비물';
@@ -289,6 +411,13 @@
     clock: clock,
     isNight: isNight,
     subjectsFor: subjectsFor,
+    neisTimetable: neisTimetable,
+    weekFromAuto: weekFromAuto,
+    notesAt: notesAt,
+    mergeDday: mergeDday,
+    scheduleRow: scheduleRow,
+    holidaysOf: holidaysOf,
+    scheduleEvents: scheduleEvents,
     currentPeriod: currentPeriod,
     dutyFor: dutyFor,
     notesFor: notesFor,
