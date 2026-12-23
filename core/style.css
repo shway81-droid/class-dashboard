@@ -327,3 +327,28 @@ button { font-family: inherit; color: inherit; }
 .w-size-S .nt-label { width: 3.4rem; font-size: 0.9rem; }
 .w-size-S .nt-join { font-size: 1rem; }
 .w-size-S .nt-join-long { font-size: 0.85rem; }
+
+/* ---------- 긴 내용이 잘리지 않게 (tests/cards.html로 확인) ---------- */
+.w-item-long .w-item-text { font-size: 0.82em; }
+.w-cols .w-item-text { display: block; white-space: nowrap; line-height: 1.3; }
+.w-size-S .w-chips-many { line-height: 1.15; }
+.w-size-S .w-chips-many .w-chip { font-size: 0.95rem; padding: 0.05rem 0.45rem; margin: 0.08rem; }
+.w-size-S .w-chips-many .w-num-big { font-size: 1.05rem; margin: 0.05rem 0.1rem; }
+.w-birthday-many { font-size: 1.3rem; word-break: keep-all; }
+.w-size-L .w-birthday-many { font-size: 2.4rem; }
+.w-lamp-box { line-height: 1; font-size: 0; }
+.w-lamp-word { line-height: 1.2; }
+.w-size-S .w-lamp { width: 1.9rem; height: 1.9rem; }
+.w-size-M .w-lamp { width: 2.4rem; height: 2.4rem; }
+.w-size-S .w-lamp-word { font-size: 1.35rem; margin-top: 0.1rem; }
+.w-lamp-note { line-height: 1.25; margin-top: 0.15rem; word-break: keep-all; }
+.w-size-L .w-lamp { width: 5rem; height: 5rem; }
+.w-size-L .w-lamp-word { font-size: 2.4rem; }
+.w-size-L .w-lamp-note { font-size: 1.2rem; }
+.h-temp-3 { font-size: 2.7rem; }
+.h-temp-4 { font-size: 2.2rem; }
+.nt-line-long { font-size: 1.05rem; line-height: 1.7; }
+.w-size-L .w-item-long .w-item-text { font-size: 0.75em; }
+.w-sub, .w-msg { word-break: keep-all; }
+.w-size-S .w-item .w-num, .w-size-M .w-item .w-num { width: 1.5em; height: 1.5em; line-height: 1.38em; }
+.w-size-S .w-item .w-fill, .w-size-M .w-item .w-fill { line-height: 1.5em; }

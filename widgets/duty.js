@@ -38,7 +38,7 @@
     duty = S.dutyFor(withHolidays(cfg), count, today);
 
     wrap = el('div', 'w-center');
-    row = el('div', 'w-chips w-chips-' + (duty.numbers.length > 3 ? 'many' : 'few'));
+    row = el('div', 'w-chips w-chips-' + (duty.numbers.length > (ctx.size === 'S' ? 2 : 3) ? 'many' : 'few'));
     for (i = 0; i < duty.numbers.length; i++) {
       name = S.displayName(roster, duty.numbers[i]);
       numbered = name === duty.numbers[i] + '번';

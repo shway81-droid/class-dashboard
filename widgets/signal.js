@@ -23,11 +23,11 @@
         return;
       }
       sig = CDB.sources.signalNow(src.value);
-      lamp = el('div', '');
+      lamp = el('div', 'w-lamp-box');
       lamp.appendChild(el('span', 'w-lamp h-light-' + sig.level));
       wrap.appendChild(lamp);
       wrap.appendChild(el('div', 'w-lamp-word', WORDS[sig.level]));
-      wrap.appendChild(el('div', 'w-note', sig.text));
+      wrap.appendChild(el('div', 'w-note w-lamp-note', sig.text));
       box.appendChild(wrap);
     }
   });

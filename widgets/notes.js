@@ -35,6 +35,18 @@
     box.appendChild(wrap);
   }
 
+  /* 글자 수(max) 안에 들어가는 만큼만 잇고, 남은 것은 가짓수로 알립니다. 첫 줄은 언제나 넣습니다 */
+  function joinSome(texts, max) {
+    var out = texts[0];
+    var i, rest;
+    for (i = 1; i < texts.length; i++) {
+      rest = i < texts.length - 1 ? 6 : 0; /* 뒤에 '외 n가지'가 붙을 자리 */
+      if ((out + ' · ' + texts[i]).length + rest > max) { return out + ' 외 ' + (texts.length - i) + '가지'; }
+      out += ' · ' + texts[i];
+    }
+    return out;
+  }
+
   /* ---------- 카드: 알림장, 숙제, 준비물을 한 줄씩 나눠 모두 보여 줍니다 ---------- */
   function render(box, ctx) {
     var found = pick();
@@ -70,11 +82,12 @@
         content.appendChild(document.createTextNode('없음'));
       } else if (big) {
         shown = texts.length > give[g] ? give[g] - 1 : texts.length;
-        for (i = 0; i < shown; i++) { content.appendChild(el('div', 'nt-line', '· ' + texts[i])); }
+        for (i = 0; i < shown; i++) { content.appendChild(el('div', 'nt-line' + (texts[i].length > 14 ? ' nt-line-long' : ''), '· ' + texts[i])); }
         if (shown < texts.length) { content.appendChild(el('div', 'nt-line nt-none', '외 ' + (texts.length - shown) + '가지')); }
       } else {
-        /* 작은 칸에서는 한 줄로 이어 쓰고, 길면 글자를 줄여 두 줄까지 보입니다 */
-        content.appendChild(el('div', 'nt-join' + (texts.join(' · ').length > 20 ? ' nt-join-long' : ''), texts.join(' · ')));
+        /* 작은 칸에서는 한 줄로 이어 쓰고, 길면 글자를 줄여 두 줄까지 보입니다. 더 많으면 '외 n가지' */
+        shown = joinSome(texts, ctx.size === 'S' ? 16 : 40);
+        content.appendChild(el('div', 'nt-join' + (shown.length > (ctx.size === 'S' ? 7 : 16) ? ' nt-join-long' : ''), shown));
       }
       row.appendChild(content);
       list.appendChild(row);
@@ -242,7 +255,7 @@
   }
 
   CDB.registerWidget({
-    id: 'notice', name: '알림장 · 숙제 · 준비물', icon: '📝', color: 'rose', number: 22, bundle: '알림', size: 'M',
+    id: 'notice', name: '알림장 · 숙제 · 준비물', shortName: '알림장', icon: '📝', color: 'rose', number: 22, bundle: '알림', size: 'M',
     refresh: 60,
     render: render,
     edit: edit

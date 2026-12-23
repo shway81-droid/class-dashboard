@@ -43,7 +43,8 @@
 
       info = R.weatherInfo(w.code);
       row.appendChild(el('div', 'h-icon', info.icon));
-      row.appendChild(el('div', 'h-temp', deg(w.temp)));
+      /* 두 자리 기온과 영하는 자리를 많이 차지하므로 글자를 줄여 최고·최저가 잘리지 않게 합니다 */
+      row.appendChild(el('div', 'h-temp' + (deg(w.temp).length > 3 ? ' h-temp-4' : deg(w.temp).length > 2 ? ' h-temp-3' : ''), deg(w.temp)));
 
       text = el('div', 'h-text');
       text.appendChild(el('b', '', info.text));
@@ -51,7 +52,8 @@
       if (grade >= 0) { text.appendChild(el('div', '', '미세 ' + Math.round(w.pm10) + ' · 초미세 ' + Math.round(w.pm25))); }
       row.appendChild(text);
 
-      hours = CDB.sources.nextHours(w, 4);
+      /* 기온이나 미세먼지 숫자가 길면 시간대 예보를 한 칸 줄여 자리를 만듭니다 */
+      hours = CDB.sources.nextHours(w, deg(w.temp).length > 3 || w.pm10 >= 100 || w.pm25 >= 100 ? 3 : 4);
       for (i = 0; i < hours.length; i++) {
         hour = el('div', 'h-hour', parseInt(hours[i].t.substring(11, 13), 10) + '시');
         hour.appendChild(el('div', '', R.weatherInfo(hours[i].code).icon));
@@ -63,7 +65,7 @@
       /* 바깥놀이 신호등 한 줄 + 출처 표기 */
       sig = CDB.sources.signalNow(w);
       line = el('div', 'h-line');
-      tail = el('span', 'h-tail', (src.stale ? '마지막으로 받은 때 ' + CDB.sources.timeText(src.time) + ' · ' : '') + 'Open-Meteo 예보값');
+      tail = el('span', 'h-tail', src.stale ? CDB.sources.timeText(src.time) + ' 받음 · Open-Meteo' : 'Open-Meteo 예보값');
       line.appendChild(tail);
       line.appendChild(el('b', '', '바깥놀이'));
       line.appendChild(el('span', 'h-light h-light-' + sig.level));

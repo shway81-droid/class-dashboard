@@ -21,10 +21,19 @@
   }
 
   function dishRow(dish, withAllergy) {
-    var row = el('div', 'w-item');
+    /* 긴 이름은 글자를 줄여 되도록 다 보이게 합니다 */
+    var row = el('div', 'w-item' + (dish.name.length > 9 ? ' w-item-long' : ''));
     row.appendChild(el('span', 'w-item-text', dish.name));
     if (withAllergy && dish.allergy) { row.appendChild(el('span', 'w-allergy', dish.allergy)); }
     return row;
+  }
+
+  /* 줄 수(max)를 넘으면 마지막 줄에 남은 가짓수를 알립니다 */
+  function addDishes(list, dishes, max, withAllergy) {
+    var n = dishes.length > max ? max - 1 : dishes.length;
+    var i;
+    for (i = 0; i < n; i++) { list.appendChild(dishRow(dishes[i], withAllergy)); }
+    if (n < dishes.length) { list.appendChild(el('div', 'w-item w-item-time', '외 ' + (dishes.length - n) + '가지')); }
   }
 
   CDB.registerWidget({
@@ -49,7 +58,7 @@
       if (ctx.size === 'L') {
         /* 크게: 한 줄에 하나씩, 알레르기 번호를 옆에 */
         list = el('div', 'w-list');
-        for (i = 0; i < dishes.length && i < 8; i++) { list.appendChild(dishRow(dishes[i], true)); }
+        addDishes(list, dishes, 8, true);
         foot = el('div', 'w-foot');
         if (meal.kcal) { foot.appendChild(el('span', 'w-badge w-tint w-accent', meal.kcal)); }
         if (src.stale) { foot.appendChild(el('span', 'w-note', ' 마지막으로 받은 때 ' + CDB.sources.timeText(src.time))); }
@@ -79,7 +88,7 @@
 
       /* 작게: 네 가지까지 */
       list = el('div', 'w-list');
-      for (i = 0; i < dishes.length && i < 4; i++) { list.appendChild(dishRow(dishes[i], false)); }
+      addDishes(list, dishes, 4, false);
       box.appendChild(list);
     }
   });

@@ -132,7 +132,7 @@
     cell.style.width = (place.w * 100 / g.cols) + '%';
     cell.style.height = (place.h * 100 / g.rows) + '%';
 
-    card.appendChild(el('div', 'w-title', item.title || def.name));
+    card.appendChild(el('div', 'w-title', item.title || (item.size === 'S' && def.shortName) || def.name));
     card.appendChild(body);
     /* 입력 위젯은 카드를 누르면 편집 잠금을 거쳐 입력 화면이 열립니다 */
     if (def.edit) {
@@ -333,6 +333,7 @@
 
   CDB.board = {
     render: render,
+    buildCell: buildCell, /* 점검 페이지(tests/cards.html)가 같은 카드를 그릴 때 씁니다 */
     refreshSoon: refreshSoon,
     next: next,
     prev: prev,

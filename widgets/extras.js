@@ -37,7 +37,7 @@
     max = ctx.size === 'L' ? 6 : 3;
     rows = el('div', 'w-list');
     for (i = 0; i < list.length && i < max; i++) {
-      row = el('div', 'w-item' + (i === 0 ? ' w-tint' : ''));
+      row = el('div', 'w-item' + (i === 0 ? ' w-tint' : '') + (list[i].name.length > 9 ? ' w-item-long' : ''));
       row.appendChild(el('span', 'w-dday w-accent', list[i].label));
       row.appendChild(el('span', 'w-item-text', list[i].name));
       row.appendChild(el('span', 'w-item-side w-item-time', S.dateText(list[i].date)));
@@ -194,8 +194,9 @@
 
     if (todays.length) {
       wrap = el('div', 'w-center');
-      wrap.appendChild(el('div', 'w-cake', '🎂'));
-      wrap.appendChild(el('div', 'w-birthday w-accent', todays.join(' · ')));
+      /* 여러 명이면 이름이 다 보이도록 그림을 빼고 글자를 줄입니다 */
+      if (todays.length < 3 || ctx.size === 'L') { wrap.appendChild(el('div', 'w-cake', '🎂')); }
+      wrap.appendChild(el('div', 'w-birthday w-accent' + (todays.length > 2 ? ' w-birthday-many' : ''), todays.join(' · ')));
       wrap.appendChild(el('div', 'w-sub', '오늘 생일이에요. 축하해요!'));
       box.appendChild(wrap);
       return;

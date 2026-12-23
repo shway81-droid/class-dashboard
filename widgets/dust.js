@@ -12,7 +12,7 @@
     id: 'dust', name: '미세먼지', icon: '😷', color: 'sky', number: 3, bundle: '아침', size: 'S',
     needs: ['위치'], optional: true,
     refresh: 60,
-    render: function (box) {
+    render: function (box, ctx) {
       var src = CDB.sources.weather();
       var w = src.value;
       var wrap = el('div', 'w-center');
@@ -28,7 +28,8 @@
       big = el('div', 'w-big', R.GRADES[grade]);
       big.style.color = COLORS[grade];
       /* '매우 나쁨'은 길어서 조금 작게 */
-      if (grade === 3) { big.style.fontSize = '2.2rem'; }
+      if (ctx.size === 'M') { big.style.fontSize = '2.8rem'; }
+      if (grade === 3 && ctx.size !== 'L') { big.style.fontSize = '2.2rem'; }
       wrap.appendChild(big);
       wrap.appendChild(el('div', 'w-sub', '미세 ' + Math.round(w.pm10) + ' · 초미세 ' + Math.round(w.pm25)));
       wrap.appendChild(el('div', 'w-note', '예보값' + (src.stale ? ' · ' + CDB.sources.timeText(src.time) + ' 기준' : '')));
