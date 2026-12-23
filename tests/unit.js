@@ -14,6 +14,7 @@
     require('../core/rules.js');
     require('../core/school-rules.js');
     require('../core/backup.js');
+    require('../core/awake.js');
   }
 
   var CDB = root.CDB;
@@ -412,6 +413,12 @@
     var b = S.minutes('07:30');
     same([S.isNight(a - 1, a, b), S.isNight(a, a, b), S.isNight(0, a, b), S.isNight(b - 1, a, b), S.isNight(b, a, b), S.isNight(a, S.minutes(''), b), S.isNight(600, 540, 660), S.isNight(660, 540, 660), S.isNight(a, a, a)],
       [false, true, true, true, false, false, true, false, false]);
+  });
+
+  test('화면 켜 두기: 하교 전까지는 어두운 화면에서 놓고, 밤에도는 계속 켜고, 끔이거나 안 보이면 놓는다', function () {
+    var w = CDB.awake.wanted;
+    same([w('day', false, false), w('day', true, false), w('always', true, false), w('off', false, false), w('always', false, true)],
+      [true, false, true, false, false]);
   });
 
   /* ---------- 꾸러미와 켜고 끄기 ---------- */

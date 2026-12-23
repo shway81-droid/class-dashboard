@@ -67,6 +67,13 @@
       CDB.board.saveSettings(settings);
       return draw();
     }
+    if (action === 'awake') {
+      settings = CDB.board.getSettings();
+      settings.keepAwake = arg;
+      CDB.board.saveSettings(settings);
+      CDB.awake.check(true);
+      return draw();
+    }
     if (action === 'nightPreview') { close(); return CDB.night.preview(); }
     if (action === 'toggle') {
       return apply(CDB.toggleWidget(CDB.widgets, arg, items));
@@ -233,6 +240,7 @@
     var lights = [['auto', '자동'], ['go', '초록'], ['care', '노랑'], ['stop', '빨강']];
     var starts = ['', '15:00', '15:30', '16:00', '16:30', '17:00', '18:00'];
     var ends = ['06:30', '07:00', '07:30', '08:00', '08:30'];
+    var awakes = [['day', '하교 전까지'], ['always', '밤에도'], ['off', '끔']];
     var night = CDB.night.times();
     var settings = CDB.board.getSettings();
     var now = settings.flipSeconds;
@@ -257,6 +265,16 @@
     }
     row.appendChild(group);
     panel.appendChild(row);
+
+    row = el('div', 'ed-row');
+    group = el('span', 'ed-group');
+    row.appendChild(el('span', 'ed-name', '화면 켜 두기'));
+    for (i = 0; i < awakes.length; i++) {
+      group.appendChild(button(awakes[i][1], CDB.awake.mode() === awakes[i][0] ? 'btn btn-on' : 'btn', 'awake', awakes[i][0]));
+    }
+    row.appendChild(group);
+    panel.appendChild(row);
+    panel.appendChild(el('p', 'ed-note', CDB.awake.status()));
 
     row = el('div', 'ed-row');
     group = el('span', 'ed-group');
