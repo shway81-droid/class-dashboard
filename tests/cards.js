@@ -59,6 +59,8 @@
     ['notice', '아직 안 넣음', {}, {}],
     ['duty', '번호 2명', { roster: roster(null, true), 'duty.w1': { per: 2, cycle: 'day', anchor: '20261223', first: 23, skips: [] } }, {}],
     ['duty', '이름 1명', { roster: roster(), 'duty.w1': { per: 1, cycle: 'day', anchor: '20261223', first: 3, skips: [] } }, {}],
+    ['duty', '이름 2명', { roster: roster(), 'duty.w1': { per: 2, cycle: 'day', anchor: '20261223', first: 1, skips: [] } }, {}],
+    ['duty', '긴 이름 2명', { roster: roster(), 'duty.w1': { per: 2, cycle: 'day', anchor: '20261223', first: 2, skips: [] } }, {}],
     ['duty', '이름 3명, 긴 제목', { roster: roster(), 'duty.w1': { per: 3, cycle: 'week', anchor: '20261223', first: 2, skips: [] } }, {}, '특별실 청소와 우유 당번'],
     ['duty', '이름 6명, 쉬는 날', { roster: roster(), 'cache.schedule': OFF, 'duty.w1': { per: 6, cycle: 'day', anchor: '20261223', first: 1, skips: [] } }, {}],
     ['duty', '번호 6명', { roster: roster(null, true), 'duty.w1': { per: 6, cycle: 'day', anchor: '20261223', first: 11, skips: [] } }, {}],

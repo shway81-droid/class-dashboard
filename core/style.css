@@ -352,3 +352,4 @@ button { font-family: inherit; color: inherit; }
 .w-sub, .w-msg { word-break: keep-all; }
 .w-size-S .w-item .w-num, .w-size-M .w-item .w-num { width: 1.5em; height: 1.5em; line-height: 1.38em; }
 .w-size-S .w-item .w-fill, .w-size-M .w-item .w-fill { line-height: 1.5em; }
+.w-size-S .w-chips-two .w-chip { font-size: 1.3rem; line-height: 1.3; padding: 0.1rem 0.5rem; margin: 0.1rem; }

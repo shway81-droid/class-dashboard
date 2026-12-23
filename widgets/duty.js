@@ -38,7 +38,8 @@
     duty = S.dutyFor(withHolidays(cfg), count, today);
 
     wrap = el('div', 'w-center');
-    row = el('div', 'w-chips w-chips-' + (duty.numbers.length > (ctx.size === 'S' ? 2 : 3) ? 'many' : 'few'));
+    /* 작은 칸에 이름이 둘이면(처음 값) 두 줄이 되어도 들어가게 글자를 조금 줄입니다 */
+    row = el('div', (ctx.size === 'S' && duty.numbers.length === 2 ? 'w-chips-two ' : '') + 'w-chips w-chips-' + (duty.numbers.length > (ctx.size === 'S' ? 2 : 3) ? 'many' : 'few'));
     for (i = 0; i < duty.numbers.length; i++) {
       name = S.displayName(roster, duty.numbers[i]);
       numbered = name === duty.numbers[i] + '번';

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>카드 점검: 글자 잘림 찾기</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="../core/style.css?v=11">
+<link rel="stylesheet" href="../core/style.css?v=12">
 <!-- 모든 카드를 세 크기로 그려 글자가 잘리는 곳을 찾는 페이지입니다. 교실 화면에는 쓰지 않습니다.
      실제 카드 코드를 그대로 쓰고, 저장소와 인터넷과 시계만 가짜로 바꿉니다. 기기에 저장된 설정은 읽지도 쓰지도 않습니다 -->
 <style>
@@ -47,7 +47,7 @@ body { background: #eef2f6; padding: 16px; color: #27324d; }
   window.setInterval = function () { return 0; };
 })();
 </script>
-<script src="../core/store.js?v=11"></script>
+<script src="../core/store.js?v=12"></script>
 <script>
 /* 가짜 저장소: 경우마다 통째로 바꿔 끼웁니다 */
 var DATA = {};
@@ -57,11 +57,11 @@ CDB.store = {
   set: function () { return true; }, remove: function () {}, keys: function () { return []; }
 };
 </script>
-<script src="../core/registry.js?v=11"></script>
-<script src="../core/layout.js?v=11"></script>
-<script src="../core/rules.js?v=11"></script>
-<script src="../core/school-rules.js?v=11"></script>
-<script src="../core/net.js?v=11"></script>
+<script src="../core/registry.js?v=12"></script>
+<script src="../core/layout.js?v=12"></script>
+<script src="../core/rules.js?v=12"></script>
+<script src="../core/school-rules.js?v=12"></script>
+<script src="../core/net.js?v=12"></script>
 <script>
 /* 가짜 인터넷: 요청을 보내지 않고, 경우마다 정한 결과를 돌려줍니다 */
 var NET = {};
@@ -73,21 +73,21 @@ CDB.data.use = function (key) {
   return { value: r.v, time: new Date(2026, 11, 22, 17, 45).getTime(), stale: !!r.stale, loading: false, failed: false };
 };
 </script>
-<script src="../core/board.js?v=11"></script>
-<script src="../core/lock.js?v=11"></script>
-<script src="../core/sources.js?v=11"></script>
-<script src="../core/form.js?v=11"></script>
-<script src="../core/roster.js?v=11"></script>
-<script src="../data/allergy.js?v=11"></script>
-<script src="../widgets/clock.js?v=11"></script>
-<script src="../widgets/weather.js?v=11"></script>
-<script src="../widgets/timetable.js?v=11"></script>
-<script src="../widgets/meal.js?v=11"></script>
-<script src="../widgets/notes.js?v=11"></script>
-<script src="../widgets/duty.js?v=11"></script>
-<script src="../widgets/extras.js?v=11"></script>
-<script src="../widgets/dust.js?v=11"></script>
-<script src="../widgets/signal.js?v=11"></script>
-<script src="cards.js?v=11"></script>
+<script src="../core/board.js?v=12"></script>
+<script src="../core/lock.js?v=12"></script>
+<script src="../core/sources.js?v=12"></script>
+<script src="../core/form.js?v=12"></script>
+<script src="../core/roster.js?v=12"></script>
+<script src="../data/allergy.js?v=12"></script>
+<script src="../widgets/clock.js?v=12"></script>
+<script src="../widgets/weather.js?v=12"></script>
+<script src="../widgets/timetable.js?v=12"></script>
+<script src="../widgets/meal.js?v=12"></script>
+<script src="../widgets/notes.js?v=12"></script>
+<script src="../widgets/duty.js?v=12"></script>
+<script src="../widgets/extras.js?v=12"></script>
+<script src="../widgets/dust.js?v=12"></script>
+<script src="../widgets/signal.js?v=12"></script>
+<script src="cards.js?v=12"></script>
 </body>
 </html>
