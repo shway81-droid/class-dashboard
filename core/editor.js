@@ -73,6 +73,7 @@
     }
     if (action === 'showAll') { showAll = !showAll; return draw(); }
     if (action === 'backup') { return CDB.backup.open(); }
+    if (action === 'guide') { window.location.href = 'guide.html'; return; }
     if (action === 'setup') { return CDB.setup.open(); }
     if (action === 'edit') {
       return CDB.widgets[items[i].id].edit({ item: items[i] });
@@ -282,6 +283,7 @@
     row = el('div', 'ed-row');
     row.appendChild(el('span', 'ed-name', '그 밖에'));
     group = el('span', 'ed-group');
+    group.appendChild(button('사용 안내', 'btn', 'guide'));
     group.appendChild(button('처음 설정 다시 하기', 'btn', 'setup'));
     group.appendChild(button('설정 내보내기와 가져오기', 'btn', 'backup'));
     group.appendChild(button('편집 잠금 숫자 바꾸기', 'btn', 'pin'));
