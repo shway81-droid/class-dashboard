@@ -1,13 +1,12 @@
 /* 익명 사용 통계(2026-12-29) — 짬짬이 교실 모아보기와 같은 스크립트입니다.
    일일 방문 수, 재방문 비율, 머문 시간만 셉니다. 이름, 계정, IP, 쓴 내용, 주소(#뒤 글자 포함)는 보내지 않습니다.
-   받는 곳은 통계 전용 Supabase(jjam-analytics)의 events 표이고, 이 열쇠로는 쓰기만 됩니다.
+   받는 곳은 통계 전용 Cloudflare 접수처(ddalkkak-stats)이고, 쓰기만 됩니다.
    실제 주소(shway81-droid.github.io/class-dashboard/)에서만 보냅니다. 로컬과 자동 브라우저는 세지 않습니다.
    무엇이 실패해도 조용히 넘어가며 화면에는 영향이 없습니다. */
 (function () {
   try {
     if (location.hostname !== 'shway81-droid.github.io' || location.pathname.indexOf('/class-dashboard/') !== 0 || navigator.webdriver) return;
-    var ENDPOINT = 'https://whynmjgkdvdwqhztyojm.supabase.co/rest/v1/events';
-    var KEY = 'sb_publishable_uqDEP8KLALiIPfjYiiX9Eg_e1mcQD3s';
+    var ENDPOINT = 'https://ddalkkak-stats.ddalkkak-stats.workers.dev/e';
     var APP = 'class-dashboard';
     var uuid = function () {
       if (crypto.randomUUID) return crypto.randomUUID();
@@ -27,7 +26,7 @@
         fetch(ENDPOINT, {
           method: 'POST',
           keepalive: true,
-          headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ app: APP, event: event, device_id: device, session_id: session, duration_sec: sec }),
         }).catch(function () {});
       } catch (e) {}
